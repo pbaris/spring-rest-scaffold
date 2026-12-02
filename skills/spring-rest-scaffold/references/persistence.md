@@ -5,10 +5,13 @@ When to read this: the user chose a database (`--db` ≠ none).
 ## What the scripts already did
 
 - Dependencies: driver, `data-jpa` or `data-jdbc`, `liquibase`, and `testcontainers` for non-embedded databases.
-- `src/main/resources/db/changelog/db.changelog-master.yaml` (empty `databaseChangeLog`).
+- `src/main/resources/db/changelog/db.changelog-master.yaml` (empty `databaseChangeLog`, or with Modulith an
+  include of `changes/000-modulith-event-publication.yaml`, the table Spring Modulith needs for its events).
+  Add your includes **after** the existing ones.
 - JPA only: `spring.jpa.hibernate.ddl-auto=validate` in `application.properties`.
 - Non-embedded databases: Initializr generated `TestcontainersConfiguration` (a `@TestConfiguration` with a
-  `@ServiceConnection` container) and `Test<App>Application` (run the app locally against a container).
+  `@ServiceConnection` container, made `public` by the script so tests in sub-packages can import it) and
+  `Test<App>Application` (run the app locally against a container).
 
 ## Schema with Liquibase
 
@@ -50,7 +53,11 @@ Liquibase maps them per database.
 
 ## JDBC (`--access jdbc`)
 
-- Spring Data JDBC: an aggregate class with `@Id` and `@Table("note")`, and a `CrudRepository<NoteRow, UUID>`.
+- Spring Data JDBC: an aggregate class with `@Id` and a plain `@Table` (no name), and a `CrudRepository<Note, UUID>`.
+  Do **not** write table or column names in annotations (`@Table("note")`): Spring Data JDBC quotes identifiers,
+  so a lower-case name breaks on databases that store unquoted names in upper case (H2, Oracle, DB2).
+  The default naming (class `Note` → table `note`, field `createdAt` → column `created_at`) already matches the
+  Liquibase changeset on every database.
 - Spring Data JDBC treats a non-null id as "existing" and runs an UPDATE. For client-generated UUIDs, implement
   `Persistable<UUID>` with an `isNew()` flag, or generate the id in the database.
 

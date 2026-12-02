@@ -97,15 +97,38 @@ while IFS= read -r -d '' app; do
     fi
 done < <(grep -rlZ '^@SpringBootApplication' "$project/src/main/java" 2>/dev/null || true)
 
-# --- 6. Βάση δεδομένων: Liquibase changelog και ddl-auto=validate ---
+# --- 6. Σφάλματα του REST API ως ProblemDetail (RFC 9457) ---
+props="$project/src/main/resources/application.properties"
+if ! grep -q '^spring.mvc.problemdetails.enabled=' "$props" 2>/dev/null; then
+    printf '\n# Τα σφάλματα του API επιστρέφονται ως ProblemDetail (RFC 9457).\nspring.mvc.problemdetails.enabled=true\n' >> "$props"
+    echo "added: spring.mvc.problemdetails.enabled=true"
+fi
+
+# --- 7. Βάση δεδομένων: Liquibase changelog και ddl-auto=validate ---
 if [[ $db != none ]]; then
     changelog="src/main/resources/db/changelog/db.changelog-master.yaml"
     if [[ ! -e "$project/$changelog" ]]; then
         mkdir -p "$(dirname "$project/$changelog")"
-        printf '# Κάθε αλλαγή σχήματος = νέο changeset αρχείο, που προστίθεται εδώ με include.\ndatabaseChangeLog: []\n' \
-            > "$project/$changelog"
+        {
+            echo '# Κάθε αλλαγή σχήματος = νέο changeset αρχείο στο changes/, που προστίθεται εδώ με include.'
+            if [[ $modulith == yes ]]; then
+                echo 'databaseChangeLog:'
+                echo '  - include:'
+                echo '      file: db/changelog/changes/000-modulith-event-publication.yaml'
+            else
+                echo 'databaseChangeLog: []'
+            fi
+        } > "$project/$changelog"
         echo "added: $changelog"
     fi
+    # Το Spring Modulith αποθηκεύει τα events σε δικό του πίνακα.
+    [[ $modulith == yes ]] && install_file "$assets/liquibase/000-modulith-event-publication.yaml" \
+        src/main/resources/db/changelog/changes/000-modulith-event-publication.yaml
+
+    # Το Initializr το φτιάχνει package-private· tests σε υποπακέτα (π.χ. note/) πρέπει να μπορούν να το κάνουν @Import.
+    while IFS= read -r -d '' tc; do
+        sed -i 's/^class TestcontainersConfiguration/public class TestcontainersConfiguration/' "$tc"
+    done < <(find "$project/src/test" -name TestcontainersConfiguration.java -print0)
     props="$project/src/main/resources/application.properties"
     if [[ $access == jpa ]] && ! grep -q '^spring.jpa.hibernate.ddl-auto=' "$props" 2>/dev/null; then
         printf '\n# Το σχήμα το διαχειρίζεται μόνο το Liquibase.\nspring.jpa.hibernate.ddl-auto=validate\n' >> "$props"

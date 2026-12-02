@@ -13,7 +13,6 @@ com.acme.app
 ├── infrastructure/<feature>/      adapters: repository implementations, persistence models, external clients
 ├── infrastructure/config/         Spring configuration
 └── web/<feature>/                 REST controllers, request/response DTOs
-    web/ApiExceptionHandler        @RestControllerAdvice → ProblemDetail
 ```
 
 Dependency rule: `web` → `application` → `domain` ← `infrastructure`. Nothing depends on `web` or `infrastructure`.
@@ -23,8 +22,9 @@ Dependency rule: `web` → `application` → `domain` ← `infrastructure`. Noth
   (`@Transactional`). Talk to persistence only through ports declared in `domain`.
 - `infrastructure`: implements the ports. JPA entities live here as a separate persistence model and are mapped
   to/from domain objects. This keeps JPA out of `domain`.
-- `web`: maps HTTP to use cases. Request/response DTOs are records with Bean Validation. Errors become
-  `ProblemDetail` (RFC 9457) in one `@RestControllerAdvice`.
+- `web`: maps HTTP to use cases. Request/response DTOs are records with Bean Validation. Errors are
+  `ProblemDetail` (RFC 9457): `spring.mvc.problemdetails.enabled=true` is already set, so throwing
+  `ResponseStatusException(NOT_FOUND, ...)` is enough. Add an `@RestControllerAdvice` only for custom mappings.
 
 ## The example to generate
 

@@ -6,7 +6,7 @@ When to read this: the user chose `--arch layered`. With Modulith, apply this in
 
 ```
 com.acme.app
-├── web/          REST controllers, request/response DTOs, ApiExceptionHandler (ProblemDetail)
+├── web/          REST controllers, request/response DTOs (errors: ResponseStatusException → ProblemDetail)
 ├── service/      business logic, @Transactional
 ├── repository/   Spring Data repositories (only with a database)
 ├── domain/       entities (only with a database)
