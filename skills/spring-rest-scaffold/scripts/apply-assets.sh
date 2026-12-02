@@ -1,0 +1,114 @@
+#!/usr/bin/env bash
+# Βάζει τους κανόνες του project στο root, ώστε να τους βλέπουν IDE, Maven και agents,
+# και φέρνει τον κώδικα του Initializr στα standards (checkstyle).
+#
+# Χρήση:
+#   apply-assets.sh --project DIR --db X --access Y --arch Z --cqrs yes|no --modulith yes|no
+#                   [--no-checkstyle] [--no-editorconfig] [--no-openwiki]
+#
+# Ασφαλές να ξανατρέξει: ό,τι υπάρχει ήδη ίδιο μένει ως έχει, ό,τι υπάρχει
+# με διαφορετικό περιεχόμενο ΔΕΝ αντικαθίσταται ("skip: <path> exists").
+set -euo pipefail
+here="$(cd "$(dirname "$0")" && pwd)"
+assets="$here/../assets"
+source "$here/lib/template.sh"
+
+project="" db="" access="" arch="" cqrs="" modulith=""
+checkstyle=yes editorconfig=yes openwiki=yes
+die() { echo "error: $*" >&2; exit 1; }
+
+while (( $# )); do
+    case "$1" in
+        --no-checkstyle) checkstyle=no; shift; continue ;;
+        --no-editorconfig) editorconfig=no; shift; continue ;;
+        --no-openwiki) openwiki=no; shift; continue ;;
+        --project) project=$2 ;; --db) db=$2 ;; --access) access=$2 ;;
+        --arch) arch=$2 ;; --cqrs) cqrs=$2 ;; --modulith) modulith=$2 ;;
+        *) die "unknown option: $1" ;;
+    esac
+    shift 2 || die "missing value for $1"
+done
+[[ -f "$project/pom.xml" ]] || die "--project must point to a Maven project (no pom.xml in '$project')"
+for v in db access arch cqrs modulith; do [[ -n "${!v}" ]] || die "--$v is required"; done
+
+# install_file SOURCE RELATIVE_DEST: αντιγράφει μόνο αν το αρχείο λείπει.
+install_file() {
+    local src=$1 dest="$project/$2"
+    if [[ -e "$dest" ]]; then
+        cmp -s "$src" "$dest" || echo "skip: $2 exists"
+        return 0
+    fi
+    mkdir -p "$(dirname "$dest")"
+    cp "$src" "$dest"
+    echo "added: $2"
+}
+
+# --- 1. Αρχεία κανόνων στο root ---
+install_file "$assets/lombok.config" lombok.config
+install_file "$assets/CLAUDE.md" CLAUDE.md
+install_file "$assets/vscode/extensions.json" .vscode/extensions.json
+[[ $editorconfig == yes ]] && install_file "$assets/editorconfig" .editorconfig
+if [[ $checkstyle == yes ]]; then
+    install_file "$assets/checkstyle.xml" checkstyle.xml
+    install_file "$assets/vscode/settings.json" .vscode/settings.json
+fi
+if [[ $openwiki == yes ]]; then
+    install_file "$assets/openwiki/INSTRUCTIONS.md" openwiki/INSTRUCTIONS.md
+    install_file "$assets/openwikiignore" .openwikiignore
+fi
+
+# --- 2. AGENTS.md από το template, μόνο με τις ενότητες που ισχύουν ---
+flags=("arch-$arch")
+[[ $db != none ]] && flags+=(db)
+[[ $cqrs == yes ]] && flags+=(cqrs)
+[[ $modulith == yes ]] && flags+=(modulith)
+[[ $checkstyle == yes ]] && flags+=(checkstyle)
+[[ $openwiki == yes ]] && flags+=(openwiki)
+rendered=$(mktemp); trap 'rm -f "$rendered"' EXIT
+render_template "$assets/AGENTS.md.tmpl" "${flags[@]}" > "$rendered"
+install_file "$rendered" AGENTS.md
+
+# --- 3. Checkstyle στο Maven build (μία φορά) ---
+pom="$project/pom.xml"
+if [[ $checkstyle == yes ]] && ! grep -q '<artifactId>maven-checkstyle-plugin</artifactId>' "$pom"; then
+    awk -v snippet="$assets/pom/checkstyle-plugin.xml" '
+        !done && /<\/plugins>/ { while ((getline line < snippet) > 0) print line; done = 1 }
+        { print }
+    ' "$pom" > "$pom.tmp" && mv "$pom.tmp" "$pom"
+    grep -q 'maven-checkstyle-plugin' "$pom" || die "could not add checkstyle plugin (no </plugins> in pom.xml)"
+    echo "added: maven-checkstyle-plugin to pom.xml"
+fi
+
+# --- 4. Ο κώδικας του Initializr έχει tabs· το checkstyle θέλει 4 κενά ---
+while IFS= read -r -d '' f; do
+    if grep -qP '\t' "$f"; then
+        expand -t 4 "$f" > "$f.tmp" && mv "$f.tmp" "$f"
+    fi
+done < <(find "$project/src" -name '*.java' -print0)
+
+# --- 5. Javadoc στην κλάση *Application (MissingJavadocType) ---
+name=$(grep -m1 -oP '(?<=<name>)[^<]+' "$pom" || basename "$project")
+while IFS= read -r -d '' app; do
+    if ! grep -q '^/\*\*' "$app"; then
+        awk -v doc="/** Entry point of the $name application. */" '
+            !done && /^@SpringBootApplication/ { print doc; done = 1 }
+            { print }
+        ' "$app" > "$app.tmp" && mv "$app.tmp" "$app"
+    fi
+done < <(grep -rlZ '^@SpringBootApplication' "$project/src/main/java" 2>/dev/null || true)
+
+# --- 6. Βάση δεδομένων: Liquibase changelog και ddl-auto=validate ---
+if [[ $db != none ]]; then
+    changelog="src/main/resources/db/changelog/db.changelog-master.yaml"
+    if [[ ! -e "$project/$changelog" ]]; then
+        mkdir -p "$(dirname "$project/$changelog")"
+        printf '# Κάθε αλλαγή σχήματος = νέο changeset αρχείο, που προστίθεται εδώ με include.\ndatabaseChangeLog: []\n' \
+            > "$project/$changelog"
+        echo "added: $changelog"
+    fi
+    props="$project/src/main/resources/application.properties"
+    if [[ $access == jpa ]] && ! grep -q '^spring.jpa.hibernate.ddl-auto=' "$props" 2>/dev/null; then
+        printf '\n# Το σχήμα το διαχειρίζεται μόνο το Liquibase.\nspring.jpa.hibernate.ddl-auto=validate\n' >> "$props"
+        echo "added: spring.jpa.hibernate.ddl-auto=validate"
+    fi
+fi
