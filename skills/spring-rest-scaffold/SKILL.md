@@ -18,17 +18,21 @@ Deterministic work is done by the scripts; you do the parts that need judgement 
 
 ## 1. Ask for the options
 
-Read `references/options.md`. Then ask the user **in one message**, showing every option with its default
-filled in, so they can answer "ok" or change only what they want:
+Read `references/options.md`. Then ask the user **in one message**, showing **every** option below with its
+default filled in, so they can answer "ok" or change only what they want. Every option is the user's to set;
+never fix one silently.
 
-- target directory, groupId, artifactId (name and package derive from them)
-- database (`none` by default) and, if any, data access `jpa`/`jdbc`
-- Spring Modulith yes/no, architecture `clean`/`layered`, CQRS yes/no
+- target directory
+- groupId (`com.example`), artifactId
+- name (default: artifactId) and package (default: groupId + artifactId without hyphens, lowercase).
+  Compute these defaults from the answers above and show them, so the user can change them.
+- database (`none`) and, if any, data access `jpa`/`jdbc` (`jpa`)
+- Spring Modulith yes/no (no), architecture `clean`/`layered` (`clean`), CQRS yes/no (no)
 - `.editorconfig`, checkstyle, OpenWiki (all yes)
 - Spring Boot (latest stable 4.x) and Java (25)
 
 Enforce the rules in `references/options.md` (no CQRS without a database). If the user already gave some
-options, do not ask for them again.
+options, do not ask for them again. Pass every value to the scripts explicitly, defaults included.
 
 ## 2. Check the environment
 
@@ -42,8 +46,8 @@ use the `JAVA_HOME` it suggests for every `./mvnw` call below.
 ## 3. Download the base project
 
 ```bash
-scripts/initializr.sh --out <dir> --group <g> --artifact <a> --db <db> --access <access> \
-    --arch <arch> --cqrs <yes|no> --modulith <yes|no> [--boot <v>] [--java <v>]
+scripts/initializr.sh --out <dir> --group <g> --artifact <a> --name <n> --package <p> \
+    --db <db> --access <access> --arch <arch> --cqrs <yes|no> --modulith <yes|no> --java <v> [--boot <v>]
 ```
 
 It refuses a non-empty target directory. Never delete the user's files to make it pass; ask for another directory.

@@ -48,4 +48,11 @@ err=$(bash "$I" --out "$T/f" "${common[@]}" --db none --cqrs yes 2>&1) && fail "
 [[ "$err" == *"CQRS requires a database"* ]] || fail "wrong message: $err"
 assert_no_file "$T/f"
 
+# 7. Ο χρήστης ορίζει name και package → εφαρμόζονται
+bash "$I" --out "$T/g" "${common[@]}" --name orders --package com.acme.shop.orders >/dev/null ||
+    fail "custom name/package scaffold failed"
+assert_contains "$T/g/pom.xml" '<name>orders</name>'
+assert_file "$T/g/src/main/java/com/acme/shop/orders/OrdersApplication.java"
+assert_no_file "$T/g/src/main/java/com/acme/demoapp"
+
 finish
