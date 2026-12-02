@@ -18,21 +18,39 @@ Deterministic work is done by the scripts; you do the parts that need judgement 
 
 ## 1. Ask for the options
 
-Read `references/options.md`. Then ask the user **in one message**, showing **every** option below with its
-default filled in, so they can answer "ok" or change only what they want. Every option is the user's to set;
-never fix one silently.
+Read `references/options.md`. Every option below is the user's to set; never fix one silently.
 
-- target directory
-- groupId (`com.example`), artifactId
-- name (default: artifactId) and package (default: groupId + artifactId without hyphens, lowercase).
-  Compute these defaults from the answers above and show them, so the user can change them.
+- target directory, groupId (`com.example`), artifactId
+- name (default: artifactId) and package (default: groupId + artifactId without hyphens, lowercase)
 - database (`none`) and, if any, data access `jpa`/`jdbc` (`jpa`)
 - Spring Modulith yes/no (no), architecture `clean`/`layered` (`clean`), CQRS yes/no (no)
 - `.editorconfig`, checkstyle, OpenWiki (all yes)
-- Spring Boot (latest stable 4.x) and Java (25)
+- Spring Boot (latest stable 4.x, from the Initializr metadata) and Java (25)
 
-Enforce the rules in `references/options.md` (no CQRS without a database). If the user already gave some
-options, do not ask for them again. Pass every value to the scripts explicitly, defaults included.
+**Let the user click, not type.** Use your structured question tool (`AskUserQuestion` in Claude Code, the
+`question` tool in OpenCode, or your harness's equivalent). Put the default first and mark it "(Recommended)".
+Ask in at most two calls of up to four questions each:
+
+1. Call one:
+   - **Project**: one option that shows all computed defaults in its description (directory, groupId,
+     artifactId, name, package), and a second option, "Change".
+   - **Database**: `none`, `postgresql`, `mysql`, `h2`. The others (`mariadb sqlserver oracle db2 hsql derby`)
+     go in the question text; the user types them through the free-text answer.
+   - **Architecture**: `clean`, `layered`.
+   - **Spring Modulith**: no, yes.
+2. Call two:
+   - **Data access**: `jpa`, `jdbc`. Only when database ≠ `none`.
+   - **CQRS**: no, yes. Only when database ≠ `none`; with no database, CQRS is no.
+   - **Project files** (`multiSelect`): `.editorconfig`, checkstyle, OpenWiki. Say that the user should tick
+     the ones to keep and that the default is all three.
+   - **Versions**: "Spring Boot <latest> + Java 25" and "Change".
+
+If the user picks "Change", ask only for those values in plain text, with the defaults shown.
+Fallback: if there is no such tool, ask everything in one message, with each option's choices and its default,
+so the user can answer "ok" or change only what they want.
+
+Enforce the rules in `references/options.md`. Do not ask again for options the user already gave.
+Pass every value to the scripts explicitly, defaults included.
 
 ## 2. Check the environment
 

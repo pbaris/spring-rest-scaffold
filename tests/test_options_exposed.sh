@@ -24,4 +24,9 @@ for o in 'name' 'package' 'groupId' 'artifactId' 'database' 'data access' 'Modul
 done
 grep -q 'derive from them' <<<"$step1" && fail "step 1 still says name/package are derived, not asked"
 
+# Οι επιλογές εμφανίζονται ως κουμπιά (structured question tool), με fallback σε κείμενο.
+grep -q 'AskUserQuestion' <<<"$step1" || fail "step 1 does not use the structured question tool"
+grep -qi 'fallback\|no such tool' <<<"$step1" || fail "step 1 has no text fallback"
+grep -q 'multiSelect' <<<"$step1" || fail "project files are not a multi-select question"
+
 finish
