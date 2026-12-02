@@ -1,0 +1,66 @@
+# Persistence
+
+When to read this: the user chose a database (`--db` ≠ none).
+
+## What the scripts already did
+
+- Dependencies: driver, `data-jpa` or `data-jdbc`, `liquibase`, and `testcontainers` for non-embedded databases.
+- `src/main/resources/db/changelog/db.changelog-master.yaml` (empty `databaseChangeLog`).
+- JPA only: `spring.jpa.hibernate.ddl-auto=validate` in `application.properties`.
+- Non-embedded databases: Initializr generated `TestcontainersConfiguration` (a `@TestConfiguration` with a
+  `@ServiceConnection` container) and `Test<App>Application` (run the app locally against a container).
+
+## Schema with Liquibase
+
+Every schema change is a new file in `src/main/resources/db/changelog/changes/`, included from the master:
+
+```yaml
+# db.changelog-master.yaml
+databaseChangeLog:
+  - include:
+      file: db/changelog/changes/001-create-note.yaml
+```
+
+```yaml
+# changes/001-create-note.yaml
+databaseChangeLog:
+  - changeSet:
+      id: 001-create-note
+      author: scaffold
+      changes:
+        - createTable:
+            tableName: note
+            columns:
+              - column: { name: id, type: uuid, constraints: { primaryKey: true, nullable: false } }
+              - column: { name: text, type: varchar(500), constraints: { nullable: false } }
+              - column: { name: created_at, type: timestamp with time zone, constraints: { nullable: false } }
+```
+
+Use types every supported database understands (`uuid`, `varchar`, `timestamp with time zone`, `bigint`, `boolean`).
+Liquibase maps them per database.
+
+## JPA (`--access jpa`)
+
+- Clean Architecture: the entity (`NoteEntity`) lives in `infrastructure/note/`, with a Spring Data
+  `JpaRepository<NoteEntity, UUID>` and an adapter class implementing the domain port. Map entity ↔ domain object
+  in the adapter.
+- Layered: the entity lives in `domain/`, the repository in `repository/`.
+- Entities: `@Getter`, protected no-args constructor, no `@Data`, no setters for the id.
+- Column names in snake_case (`created_at`) match the Liquibase changeset; `ddl-auto=validate` checks them at startup.
+
+## JDBC (`--access jdbc`)
+
+- Spring Data JDBC: an aggregate class with `@Id` and `@Table("note")`, and a `CrudRepository<NoteRow, UUID>`.
+- Spring Data JDBC treats a non-null id as "existing" and runs an UPDATE. For client-generated UUIDs, implement
+  `Persistable<UUID>` with an `isNew()` flag, or generate the id in the database.
+
+## Tests
+
+- Persistence test: `@DataJpaTest` or `@DataJdbcTest`.
+  - Non-embedded database: add `@Import(TestcontainersConfiguration.class)` and
+    `@AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)` so the test uses the container.
+  - Embedded database: no extra annotations.
+- The generated `*ApplicationTests` (full context) already imports `TestcontainersConfiguration` for
+  non-embedded databases. Keep it.
+- Non-embedded databases need Docker for `./mvnw verify`. If Docker is not available, say so clearly; do not
+  report the build as passing.
