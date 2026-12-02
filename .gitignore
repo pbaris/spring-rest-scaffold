@@ -1,3 +1,5 @@
 .superpowers/
 *.zip
 /tmp/
+/.idea/
+/.vscode/
