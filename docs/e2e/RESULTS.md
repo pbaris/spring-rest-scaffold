@@ -19,6 +19,7 @@
 | α | `none`, clean | scripts + `tests/test_apply_assets.sh` | BUILD SUCCESS | μόνο scaffold, χωρίς παράδειγμα κώδικα |
 | β | `postgresql` + JPA, clean, CQRS, Modulith | session agent | BUILD SUCCESS (5 tests) | Testcontainers PostgreSQL, `ModularityTests`, checkstyle |
 | γ | `h2` + JDBC, layered | session agent | BUILD SUCCESS (3 tests) | |
+| δ | `mysql` + JPA, Modulith | `tests/test_apply_assets.sh` | BUILD SUCCESS | μόνο scaffold· βρέθηκε στο final review |
 | — | όλοι | OpenCode | δεν έτρεξε | δεν είναι εγκατεστημένο |
 
 Κοινά για β και γ: rule files στο root, κανένα `application.yaml`, ένα commit.
@@ -35,7 +36,13 @@
 4. **ProblemDetail**: τα 404 δεν ήταν ProblemDetail χωρίς ρύθμιση.
    → Το `apply-assets.sh` βάζει `spring.mvc.problemdetails.enabled=true`.
 
+5. **UUID στη MySQL** (final review): το Liquibase φτιάχνει `char(36)`, το Hibernate περιμένει `binary(16)`.
+   → `spring.jpa.properties.hibernate.type.preferred_uuid_jdbc_type=CHAR` για MySQL + JPA.
+6. **GNU-only εντολές** (final review): `grep -P`, `sed -i` έσπαγαν σε macOS. → φορητές εκδοχές, `tests/test_portability.sh`.
+
 ## Εκκρεμεί
+
+- Oracle, SQL Server, DB2, MariaDB: δεν έχουν δοκιμαστεί (μεγάλα images). Ίσως χρειαστούν παρόμοιες ρυθμίσεις τύπων.
 
 - Ανεξάρτητη εκτέλεση με `claude -p` μετά από `claude auth login`, για τους τρεις συνδυασμούς.
 - Εκτέλεση με OpenCode.

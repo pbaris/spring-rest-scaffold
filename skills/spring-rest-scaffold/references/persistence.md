@@ -40,7 +40,9 @@ databaseChangeLog:
 ```
 
 Use types every supported database understands (`uuid`, `varchar`, `timestamp with time zone`, `bigint`, `boolean`).
-Liquibase maps them per database.
+Liquibase maps them per database. `ddl-auto=validate` then checks that Hibernate agrees: on MySQL Liquibase stores
+`uuid` as `char(36)`, so the script already set `spring.jpa.properties.hibernate.type.preferred_uuid_jdbc_type=CHAR`.
+If validation reports a "wrong column type", fix the mapping (property or `@JdbcTypeCode`), never switch off `validate`.
 
 ## JPA (`--access jpa`)
 

@@ -29,7 +29,7 @@ assert_contains "$p/.vscode/settings.json" 'java.checkstyle.configuration'
 assert_contains "$p/.vscode/extensions.json" 'editorconfig.editorconfig'
 assert_file "$p/openwiki/INSTRUCTIONS.md"
 assert_file "$p/.openwikiignore"
-[[ -z "$(grep -rlP '\t' "$p/src" --include='*.java')" ]] || fail "tabs left in java sources"
+[[ -z "$(grep -rl "$(printf '\t')" "$p/src" --include='*.java')" ]] || fail "tabs left in java sources"
 
 (cd "$p" && JAVA_HOME="$jdk" ./mvnw -q -B verify > "$T/a.log" 2>&1) ||
     { fail "mvnw verify failed"; tail -40 "$T/a.log"; }
@@ -75,6 +75,22 @@ tc=$(find "$m/src/test" -name TestcontainersConfiguration.java)
 assert_contains "$tc" '^public class TestcontainersConfiguration'
 # Χωρίς Modulith δεν υπάρχει ο πίνακας.
 assert_no_file "$r/src/main/resources/db/changelog/changes/000-modulith-event-publication.yaml"
+
+# --- Σενάριο ΣΤ: MySQL + JPA + Modulith → UUID ως CHAR, ώστε να ταιριάζει με το uuid του Liquibase (char(36)) ---
+# (βρέθηκε στο final review: αλλιώς το ddl-auto=validate περιμένει binary(16) και η εφαρμογή δεν ξεκινάει)
+y="$T/f"
+bash "$S/initializr.sh" --out "$y" --group com.acme --artifact demo --db mysql --access jpa --modulith yes >/dev/null ||
+    fail "initializr failed (f)"
+bash "$S/apply-assets.sh" --project "$y" --db mysql --access jpa --arch clean --cqrs no --modulith yes >/dev/null ||
+    fail "apply-assets failed (f)"
+assert_contains "$y/src/main/resources/application.properties" '^spring.jpa.properties.hibernate.type.preferred_uuid_jdbc_type=CHAR$'
+assert_not_contains "$m/src/main/resources/application.properties" 'preferred_uuid_jdbc_type'   # postgresql: native uuid
+if docker info >/dev/null 2>&1; then
+    (cd "$y" && JAVA_HOME="$jdk" ./mvnw -q -B verify > "$T/f.log" 2>&1) ||
+        { fail "mysql+jpa+modulith verify failed"; grep -E 'Schema validation|ERROR\]' "$T/f.log" | head -5; }
+else
+    echo "note: docker not running, skipped mysql verify"
+fi
 
 # --- Προϋπάρχον αρχείο με διαφορετικό περιεχόμενο δεν αντικαθίσταται ---
 echo "root = true" > "$q/.editorconfig"

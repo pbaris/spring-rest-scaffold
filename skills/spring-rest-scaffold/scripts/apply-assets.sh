@@ -79,23 +79,28 @@ if [[ $checkstyle == yes ]] && ! grep -q '<artifactId>maven-checkstyle-plugin</a
     echo "added: maven-checkstyle-plugin to pom.xml"
 fi
 
+# Μόνο φορητά εργαλεία από εδώ και κάτω (χωρίς grep -P, sed -i): πρέπει να τρέχει και σε macOS.
+tab=$(printf '\t')
+
 # --- 4. Ο κώδικας του Initializr έχει tabs· το checkstyle θέλει 4 κενά ---
 while IFS= read -r -d '' f; do
-    if grep -qP '\t' "$f"; then
+    if grep -q "$tab" "$f"; then
         expand -t 4 "$f" > "$f.tmp" && mv "$f.tmp" "$f"
     fi
 done < <(find "$project/src" -name '*.java' -print0)
 
 # --- 5. Javadoc στην κλάση *Application (MissingJavadocType) ---
-name=$(grep -m1 -oP '(?<=<name>)[^<]+' "$pom" || basename "$project")
+name=$(sed -n 's:.*<name>\(.*\)</name>.*:\1:p' "$pom" | head -n1)
+name=${name:-$(basename "$project")}
 while IFS= read -r -d '' app; do
+    grep -q '^@SpringBootApplication' "$app" || continue
     if ! grep -q '^/\*\*' "$app"; then
         awk -v doc="/** Entry point of the $name application. */" '
             !done && /^@SpringBootApplication/ { print doc; done = 1 }
             { print }
         ' "$app" > "$app.tmp" && mv "$app.tmp" "$app"
     fi
-done < <(grep -rlZ '^@SpringBootApplication' "$project/src/main/java" 2>/dev/null || true)
+done < <(find "$project/src/main/java" -name '*.java' -print0)
 
 # --- 6. Σφάλματα του REST API ως ProblemDetail (RFC 9457) ---
 props="$project/src/main/resources/application.properties"
@@ -127,11 +132,17 @@ if [[ $db != none ]]; then
 
     # Το Initializr το φτιάχνει package-private· tests σε υποπακέτα (π.χ. note/) πρέπει να μπορούν να το κάνουν @Import.
     while IFS= read -r -d '' tc; do
-        sed -i 's/^class TestcontainersConfiguration/public class TestcontainersConfiguration/' "$tc"
+        sed 's/^class TestcontainersConfiguration/public class TestcontainersConfiguration/' "$tc" > "$tc.tmp" && mv "$tc.tmp" "$tc"
     done < <(find "$project/src/test" -name TestcontainersConfiguration.java -print0)
     props="$project/src/main/resources/application.properties"
     if [[ $access == jpa ]] && ! grep -q '^spring.jpa.hibernate.ddl-auto=' "$props" 2>/dev/null; then
         printf '\n# Το σχήμα το διαχειρίζεται μόνο το Liquibase.\nspring.jpa.hibernate.ddl-auto=validate\n' >> "$props"
         echo "added: spring.jpa.hibernate.ddl-auto=validate"
+    fi
+    # MySQL: το Liquibase γράφει το uuid ως char(36), ενώ το Hibernate περιμένει binary(16).
+    # Λέμε στο Hibernate να χρησιμοποιεί CHAR, ώστε να ταιριάζουν (και για τα δικά μας entities).
+    if [[ $access == jpa && $db == mysql ]] && ! grep -q '^spring.jpa.properties.hibernate.type.preferred_uuid_jdbc_type=' "$props"; then
+        printf '\n# Το Liquibase αποθηκεύει τα UUID ως char(36) στη MySQL.\nspring.jpa.properties.hibernate.type.preferred_uuid_jdbc_type=CHAR\n' >> "$props"
+        echo "added: spring.jpa.properties.hibernate.type.preferred_uuid_jdbc_type=CHAR"
     fi
 fi
