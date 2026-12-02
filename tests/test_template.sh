@@ -35,4 +35,31 @@ X
 EOF
 assert_fails render_template "$T/unclosed" db
 
+# --- Το πραγματικό AGENTS.md.tmpl ---
+TMPL="$SKILL_DIR/assets/AGENTS.md.tmpl"
+render_template "$TMPL" arch-clean > "$T/min" || fail "template does not render"
+for h in '^## Architecture' '^## Code style' '^## Configuration' '^## Documentation style' '^## Git commits' '^## Lombok'; do
+    assert_contains "$T/min" "$h"
+done
+for x in Liquibase CQRS Modulith ModularityTests CheckStyle-IDEA openwiki/; do
+    assert_not_contains "$T/min" "$x"
+done
+
+render_template "$TMPL" db cqrs modulith arch-clean checkstyle openwiki > "$T/full" || fail "full render failed"
+for x in Liquibase 'command/' 'query/' ModularityTests 'checkstyle.xml' CheckStyle-IDEA 'openwiki/' 'application/'; do
+    assert_contains "$T/full" "$x"
+done
+
+render_template "$TMPL" arch-layered > "$T/layered" || fail "layered render failed"
+assert_contains "$T/layered" 'service/'
+assert_not_contains "$T/layered" 'application/'
+
+# Το caveman ύφος είναι γραμμένο ρητά, χωρίς εξάρτηση από το caveman skill.
+I="$SKILL_DIR/assets/openwiki/INSTRUCTIONS.md"
+assert_contains "$I" 'short'
+assert_not_contains "$I" 'TBD'
+assert_not_contains "$I" '(skill|/caveman)'
+assert_contains "$SKILL_DIR/assets/openwikiignore" '^target/$'
+assert_contains "$SKILL_DIR/assets/openwikiignore" '^\.mvn/$'
+
 finish
