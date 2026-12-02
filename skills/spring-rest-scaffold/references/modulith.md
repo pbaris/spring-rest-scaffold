@@ -24,7 +24,7 @@ com.acme.app
 For the example, generate one module: `greeting` without a database, `note` with one.
 
 With a database, Modulith stores published events in the `event_publication` table. The script already added
-its Liquibase changeset (`changes/000-modulith-event-publication.yaml`); do not remove it.
+its Liquibase changeset (`changes/000-modulith-event-publication.xml`); do not remove it.
 
 ## Verifying the boundaries
 

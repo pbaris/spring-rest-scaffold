@@ -5,9 +5,10 @@ When to read this: the user chose a database (`--db` ≠ none).
 ## What the scripts already did
 
 - Dependencies: driver, `data-jpa` or `data-jdbc`, `liquibase`, and `testcontainers` for non-embedded databases.
-- `src/main/resources/db/changelog/db.changelog-master.yaml` (empty `databaseChangeLog`, or with Modulith an
-  include of `changes/000-modulith-event-publication.yaml`, the table Spring Modulith needs for its events).
-  Add your includes **after** the existing ones.
+- `src/main/resources/db/changelog/db.changelog-master.xml` (empty `databaseChangeLog`, or with Modulith an
+  include of `changes/000-modulith-event-publication.xml`, the table Spring Modulith needs for its events),
+  and `spring.liquibase.change-log=classpath:db/changelog/db.changelog-master.xml` in `application.properties`.
+  Add your includes **after** the existing ones. Changelogs are **XML only**; never add YAML changelogs.
 - JPA only: `spring.jpa.hibernate.ddl-auto=validate` in `application.properties`.
 - Non-embedded databases: Initializr generated `TestcontainersConfiguration` (a `@TestConfiguration` with a
   `@ServiceConnection` container, made `public` by the script so tests in sub-packages can import it) and
@@ -17,26 +18,33 @@ When to read this: the user chose a database (`--db` ≠ none).
 
 Every schema change is a new file in `src/main/resources/db/changelog/changes/`, included from the master:
 
-```yaml
-# db.changelog-master.yaml
-databaseChangeLog:
-  - include:
-      file: db/changelog/changes/001-create-note.yaml
+```xml
+<!-- db.changelog-master.xml: one include per changeset file, in order -->
+<include file="changes/001-create-note.xml" relativeToChangelogFile="true"/>
 ```
 
-```yaml
-# changes/001-create-note.yaml
-databaseChangeLog:
-  - changeSet:
-      id: 001-create-note
-      author: scaffold
-      changes:
-        - createTable:
-            tableName: note
-            columns:
-              - column: { name: id, type: uuid, constraints: { primaryKey: true, nullable: false } }
-              - column: { name: text, type: varchar(500), constraints: { nullable: false } }
-              - column: { name: created_at, type: timestamp with time zone, constraints: { nullable: false } }
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- changes/001-create-note.xml -->
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+                   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                   xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+                       http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="001-create-note" author="scaffold">
+        <createTable tableName="note">
+            <column name="id" type="uuid">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="text" type="varchar(500)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_at" type="timestamp with time zone">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+    </changeSet>
+</databaseChangeLog>
 ```
 
 Use types every supported database understands (`uuid`, `varchar`, `timestamp with time zone`, `bigint`, `boolean`).

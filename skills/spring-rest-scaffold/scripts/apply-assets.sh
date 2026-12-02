@@ -111,24 +111,32 @@ fi
 
 # --- 7. Βάση δεδομένων: Liquibase changelog και ddl-auto=validate ---
 if [[ $db != none ]]; then
-    changelog="src/main/resources/db/changelog/db.changelog-master.yaml"
+    changelog="src/main/resources/db/changelog/db.changelog-master.xml"
     if [[ ! -e "$project/$changelog" ]]; then
         mkdir -p "$(dirname "$project/$changelog")"
         {
-            echo '# Κάθε αλλαγή σχήματος = νέο changeset αρχείο στο changes/, που προστίθεται εδώ με include.'
-            if [[ $modulith == yes ]]; then
-                echo 'databaseChangeLog:'
-                echo '  - include:'
-                echo '      file: db/changelog/changes/000-modulith-event-publication.yaml'
-            else
-                echo 'databaseChangeLog: []'
-            fi
+            echo '<?xml version="1.0" encoding="UTF-8"?>'
+            echo '<!-- Κάθε αλλαγή σχήματος = νέο changeset αρχείο στο changes/, που προστίθεται εδώ με include. -->'
+            echo '<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"'
+            echo '                   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"'
+            echo '                   xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog'
+            echo '                       http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">'
+            echo
+            [[ $modulith == yes ]] &&
+                echo '    <include file="changes/000-modulith-event-publication.xml" relativeToChangelogFile="true"/>'
+            echo '</databaseChangeLog>'
         } > "$project/$changelog"
         echo "added: $changelog"
     fi
+    # Το Spring Boot ψάχνει από προεπιλογή το db.changelog-master.yaml· δηλώνουμε το XML.
+    if ! grep -q '^spring.liquibase.change-log=' "$props" 2>/dev/null; then
+        printf '\n# Τα Liquibase changelogs είναι σε XML.\nspring.liquibase.change-log=classpath:%s\n' \
+            "db/changelog/db.changelog-master.xml" >> "$props"
+        echo "added: spring.liquibase.change-log"
+    fi
     # Το Spring Modulith αποθηκεύει τα events σε δικό του πίνακα.
-    [[ $modulith == yes ]] && install_file "$assets/liquibase/000-modulith-event-publication.yaml" \
-        src/main/resources/db/changelog/changes/000-modulith-event-publication.yaml
+    [[ $modulith == yes ]] && install_file "$assets/liquibase/000-modulith-event-publication.xml" \
+        src/main/resources/db/changelog/changes/000-modulith-event-publication.xml
 
     # Το Initializr το φτιάχνει package-private· tests σε υποπακέτα (π.χ. note/) πρέπει να μπορούν να το κάνουν @Import.
     while IFS= read -r -d '' tc; do

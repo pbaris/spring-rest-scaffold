@@ -50,6 +50,14 @@ for x in Liquibase 'command/' 'query/' ModularityTests 'checkstyle.xml' CheckSty
     assert_contains "$T/full" "$x"
 done
 
+assert_contains "$T/full" 'db.changelog-master.xml'
+assert_not_contains "$T/full" 'changelog-master.yaml'
+# Οι οδηγίες για τον agent δείχνουν μόνο XML changelogs.
+for f in persistence.md modulith.md; do
+    assert_not_contains "$SKILL_DIR/references/$f" '(changelog|changes/).*\.yaml|^```yaml'
+done
+assert_contains "$SKILL_DIR/references/persistence.md" '^```xml'
+
 render_template "$TMPL" arch-layered > "$T/layered" || fail "layered render failed"
 assert_contains "$T/layered" 'service/'
 assert_not_contains "$T/layered" 'application/'

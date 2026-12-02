@@ -56,7 +56,12 @@ assert_file "$q/lombok.config"
 r="$T/d"
 bash "$S/initializr.sh" --out "$r" --group com.acme --artifact demo --db h2 --access jpa >/dev/null || fail "initializr failed (d)"
 bash "$S/apply-assets.sh" --project "$r" --db h2 --access jpa --arch clean --cqrs no --modulith no >/dev/null || fail "apply-assets failed (d)"
-assert_file "$r/src/main/resources/db/changelog/db.changelog-master.yaml"
+assert_file "$r/src/main/resources/db/changelog/db.changelog-master.xml"
+assert_no_file "$r/src/main/resources/db/changelog/db.changelog-master.yaml"
+assert_contains "$r/src/main/resources/db/changelog/db.changelog-master.xml" '<databaseChangeLog'
+# Το Boot ψάχνει από προεπιλογή το .yaml, οπότε δηλώνουμε ρητά το XML.
+assert_contains "$r/src/main/resources/application.properties" \
+    '^spring.liquibase.change-log=classpath:db/changelog/db.changelog-master.xml$'
 assert_contains "$r/src/main/resources/application.properties" '^spring.jpa.hibernate.ddl-auto=validate$'
 assert_no_file "$r/src/main/resources/application.yaml"
 
@@ -68,13 +73,14 @@ bash "$S/initializr.sh" --out "$m" --group com.acme --artifact demo --db postgre
 bash "$S/apply-assets.sh" --project "$m" --db postgresql --access jpa --arch clean --cqrs no --modulith yes >/dev/null ||
     fail "apply-assets failed (e)"
 cl="$m/src/main/resources/db/changelog"
-assert_file "$cl/changes/000-modulith-event-publication.yaml"
-assert_contains "$cl/changes/000-modulith-event-publication.yaml" 'tableName: event_publication'
-assert_contains "$cl/db.changelog-master.yaml" 'changes/000-modulith-event-publication.yaml'
+assert_file "$cl/changes/000-modulith-event-publication.xml"
+assert_contains "$cl/changes/000-modulith-event-publication.xml" 'tableName="event_publication"'
+assert_contains "$cl/db.changelog-master.xml" '<include file="changes/000-modulith-event-publication.xml" relativeToChangelogFile="true"/>'
+[[ -z "$(find "$cl" -name '*.yaml')" ]] || fail "yaml changelogs left in $cl"
 tc=$(find "$m/src/test" -name TestcontainersConfiguration.java)
 assert_contains "$tc" '^public class TestcontainersConfiguration'
 # Χωρίς Modulith δεν υπάρχει ο πίνακας.
-assert_no_file "$r/src/main/resources/db/changelog/changes/000-modulith-event-publication.yaml"
+assert_no_file "$r/src/main/resources/db/changelog/changes/000-modulith-event-publication.xml"
 
 # --- Σενάριο ΣΤ: MySQL + JPA + Modulith → UUID ως CHAR, ώστε να ταιριάζει με το uuid του Liquibase (char(36)) ---
 # (βρέθηκε στο final review: αλλιώς το ddl-auto=validate περιμένει binary(16) και η εφαρμογή δεν ξεκινάει)
