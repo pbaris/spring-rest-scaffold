@@ -126,6 +126,15 @@ changelogs only, `README.md` with `## API` and nothing about AI tooling, no `@Da
 commit and reported the open items (no authentication, no rate limiting, Swagger UI on). Nothing in the skill
 had to change.
 
+## OpenAPI, Keycloak, virtual threads (2026-12-03)
+
+`claude -p`, `h2` + JDBC, layered, Spring Security without Keycloak, OpenAPI: `./mvnw verify` BUILD SUCCESS
+(13 tests, rerun by hand with `clean`). `OpenApiConfig` and its test came from the script; the agent wrote
+`src/main/resources/openapi-readme.md` and Markdown descriptions in `@Tag`, `@Operation` and `@Schema`.
+`issuer-uri=${OAUTH2_ISSUER_URI}`, the test issuer in `src/test/resources/config/application.properties`, no
+`compose.yaml` and no `keycloak/`. `spring.threads.virtual.enabled=true` is set. Started by hand, `/v3/api-docs`
+showed the Markdown file as the description, and the default text once the file was removed.
+
 ## Still open
 
 - Spring Data JDBC on MariaDB, SQL Server, Oracle and Db2.
