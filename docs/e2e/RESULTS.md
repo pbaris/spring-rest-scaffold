@@ -71,6 +71,19 @@ Nothing in the skill had to change. Initializr picked Spring Modulith `2.2.0-M1`
   `.openwikiignore` or OpenWiki section in `AGENTS.md`, README with the chosen options. `check-env.sh`
   reported the system Java 21 and the agent went on with JDK 25.
 
+## OWASP review (2026-12-03)
+
+1. **First build** (`claude -p`, `postgresql` + JPA, clean, CQRS, Modulith): `./mvnw verify` BUILD SUCCESS
+   (16 tests, rerun by hand). `docs/security/owasp-checklist.md`, `.agents/skills/owasp-review/SKILL.md` and
+   the `.claude/skills/owasp-review` link are committed. The agent reviewed the example after verify and
+   hardened it (no stack traces or messages in errors, Actuator exposes only `health`, pinned PostgreSQL
+   image); it reported the open items (no authentication, Swagger UI in every profile, no rate limiting).
+   README: no AI tooling.
+2. **Later review**: a new uncommitted controller with SQL built by string concatenation and a fetch of a
+   URL taken from a request parameter. A fresh `claude -p "Review my changes."` (no mention of OWASP or
+   security) loaded the `owasp-review` skill on its own, read the checklist and reported all 20 items:
+   A05 injection and API7 SSRF as high with file:line and fixes, plus API4, API3, A06, API10, A10, API9.
+
 ## Still open
 
 - Oracle, SQL Server, DB2, MariaDB: not tested (large images). They may need similar type settings.
