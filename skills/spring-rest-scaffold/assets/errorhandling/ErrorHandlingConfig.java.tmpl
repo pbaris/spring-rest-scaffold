@@ -1,0 +1,134 @@
+package {{package}};
+
+<!-- if:security -->
+import java.io.IOException;
+
+<!-- endif:security -->
+import io.github.wimdeblauwe.errorhandlingspringbootstarter.ApiErrorResponse;
+<!-- if:security -->
+import io.github.wimdeblauwe.errorhandlingspringbootstarter.ApiErrorResponseAccessDeniedHandler;
+<!-- endif:security -->
+import io.github.wimdeblauwe.errorhandlingspringbootstarter.DefaultFallbackApiExceptionHandler;
+import io.github.wimdeblauwe.errorhandlingspringbootstarter.FallbackApiExceptionHandler;
+<!-- if:security -->
+import io.github.wimdeblauwe.errorhandlingspringbootstarter.ProblemDetailFactory;
+import io.github.wimdeblauwe.errorhandlingspringbootstarter.UnauthorizedEntryPoint;
+<!-- endif:security -->
+import io.github.wimdeblauwe.errorhandlingspringbootstarter.mapper.ErrorCodeMapper;
+import io.github.wimdeblauwe.errorhandlingspringbootstarter.mapper.ErrorMessageMapper;
+import io.github.wimdeblauwe.errorhandlingspringbootstarter.mapper.HttpStatusMapper;
+<!-- if:security -->
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+<!-- endif:security -->
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+<!-- if:security -->
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.AuthenticationException;
+import tools.jackson.databind.ObjectMapper;
+<!-- endif:security -->
+
+/**
+ * API errors through error-handling-spring-boot-starter, as ProblemDetail (RFC 9457).
+ *
+ * <p>The mapping of exceptions to status codes and error codes is in {@code application.properties}
+ * ({@code error.handling.*}) and in annotations on the exceptions ({@code @ResponseStatus},
+ * {@code @ResponseErrorCode}). This class hides the details of unexpected (5xx) errors from the caller.
+<!-- if:security -->
+ * It also writes the 401 and 403 responses of Spring Security in the same format.
+<!-- endif:security -->
+ */
+@Configuration
+public class ErrorHandlingConfig {
+
+    /** The detail of every 5xx response: the real message stays in the log. */
+    static final String UNEXPECTED_ERROR = "An unexpected error occurred.";
+
+    /**
+     * Handles the exceptions no other handler knows: the library's default, without 5xx details.
+     *
+     * @param statusMapper maps exceptions to HTTP statuses
+     * @param codeMapper maps exceptions to error codes
+     * @param messageMapper maps exceptions to messages
+     * @return the fallback handler
+     */
+    @Bean
+    public FallbackApiExceptionHandler fallbackApiExceptionHandler(HttpStatusMapper statusMapper, ErrorCodeMapper codeMapper,
+            ErrorMessageMapper messageMapper) {
+        var fallback = new DefaultFallbackApiExceptionHandler(statusMapper, codeMapper, messageMapper);
+        return exception -> withoutServerErrorDetails(fallback.handle(exception));
+    }
+<!-- if:security -->
+
+    /**
+     * Writes 401 responses (no or invalid bearer token) as ProblemDetail.
+     *
+     * @param statusMapper maps exceptions to HTTP statuses
+     * @param codeMapper maps exceptions to error codes
+     * @param messageMapper maps exceptions to messages
+     * @param objectMapper writes the JSON body
+     * @param problems turns an error into a ProblemDetail
+     * @return the entry point for {@code exceptionHandling} in {@code SecurityConfig}
+     */
+    @Bean
+    public UnauthorizedEntryPoint unauthorizedEntryPoint(HttpStatusMapper statusMapper, ErrorCodeMapper codeMapper,
+            ErrorMessageMapper messageMapper, ObjectMapper objectMapper, ProblemDetailFactory problems) {
+        return new UnauthorizedEntryPoint(statusMapper, codeMapper, messageMapper, objectMapper) {
+            @Override
+            public void commence(HttpServletRequest request, HttpServletResponse response, AuthenticationException exception)
+                    throws IOException {
+                // RFC 6750: tell the client which scheme to use.
+                response.setHeader(HttpHeaders.WWW_AUTHENTICATE, "Bearer");
+                writeProblem(response, createResponse(exception), objectMapper, problems);
+            }
+        };
+    }
+
+    /**
+     * Writes 403 responses (valid token, not allowed) as ProblemDetail.
+     *
+     * @param objectMapper writes the JSON body
+     * @param statusMapper maps exceptions to HTTP statuses
+     * @param codeMapper maps exceptions to error codes
+     * @param messageMapper maps exceptions to messages
+     * @param problems turns an error into a ProblemDetail
+     * @return the access denied handler for {@code exceptionHandling} in {@code SecurityConfig}
+     */
+    @Bean
+    public ApiErrorResponseAccessDeniedHandler accessDeniedHandler(ObjectMapper objectMapper, HttpStatusMapper statusMapper,
+            ErrorCodeMapper codeMapper, ErrorMessageMapper messageMapper, ProblemDetailFactory problems) {
+        return new ApiErrorResponseAccessDeniedHandler(objectMapper, statusMapper, codeMapper, messageMapper) {
+            @Override
+            public void handle(HttpServletRequest request, HttpServletResponse response, AccessDeniedException exception)
+                    throws IOException {
+                writeProblem(response, createResponse(exception), objectMapper, problems);
+            }
+        };
+    }
+<!-- endif:security -->
+
+    /**
+     * Replaces the detail of a 5xx error with a fixed text, so no internal message reaches the caller.
+     *
+     * @param error the error the library built
+     * @return the same error for 4xx, otherwise one with only the status, the code and a fixed text
+     */
+    static ApiErrorResponse withoutServerErrorDetails(ApiErrorResponse error) {
+        if (!error.getHttpStatus().is5xxServerError()) {
+            return error;
+        }
+        return new ApiErrorResponse(error.getHttpStatus(), error.getCode(), UNEXPECTED_ERROR);
+    }
+<!-- if:security -->
+
+    private static void writeProblem(HttpServletResponse response, ApiErrorResponse error, ObjectMapper objectMapper,
+            ProblemDetailFactory problems) throws IOException {
+        response.setStatus(error.getHttpStatus().value());
+        response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
+        objectMapper.writeValue(response.getOutputStream(), problems.build(error));
+    }
+<!-- endif:security -->
+}

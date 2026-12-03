@@ -5,6 +5,7 @@
 # Usage:
 #   apply-assets.sh --project DIR --db X --access Y --arch Z --cqrs yes|no --modulith yes|no
 #                   [--observability yes|no] [--security yes|no] [--keycloak yes|no] [--openapi yes|no]
+#                   [--error-handling yes|no]
 #                   [--no-checkstyle] [--no-editorconfig] [--no-openwiki] [--no-ci]
 #
 # Safe to run again: whatever already exists with the same content stays as it is, whatever
@@ -15,6 +16,9 @@ assets="$here/../assets"
 source "$here/lib/template.sh"
 
 project="" db="" access="" arch="" cqrs="" modulith="" observability=no security=no keycloak=no openapi=yes
+error_handling=yes
+# error-handling-spring-boot-starter: not on start.spring.io, so it is added here. 5.2.x is for Spring Boot 4.
+ERROR_HANDLING_VERSION=5.2.0
 checkstyle=yes editorconfig=yes openwiki=yes ci=yes
 die() { echo "error: $*" >&2; exit 1; }
 
@@ -27,7 +31,7 @@ while (( $# )); do
         --project) project=$2 ;; --db) db=$2 ;; --access) access=$2 ;;
         --arch) arch=$2 ;; --cqrs) cqrs=$2 ;; --modulith) modulith=$2 ;;
         --observability) observability=$2 ;; --security) security=$2 ;;
-        --keycloak) keycloak=$2 ;; --openapi) openapi=$2 ;;
+        --keycloak) keycloak=$2 ;; --openapi) openapi=$2 ;; --error-handling) error_handling=$2 ;;
         *) die "unknown option: $1" ;;
     esac
     shift 2 || die "missing value for $1"
@@ -42,6 +46,7 @@ for v in db access arch cqrs modulith; do [[ -n "${!v}" ]] || die "--$v is requi
 [[ $security == yes || $security == no ]] || die "--security must be yes or no"
 [[ $keycloak == yes || $keycloak == no ]] || die "--keycloak must be yes or no"
 [[ $openapi == yes || $openapi == no ]] || die "--openapi must be yes or no"
+[[ $error_handling == yes || $error_handling == no ]] || die "--error-handling must be yes or no"
 [[ $keycloak == no || $security == yes ]] || die "--keycloak yes requires --security yes"
 
 # --- The project's own values and build commands (Maven or Gradle) ---
@@ -142,6 +147,7 @@ flags=("arch-$arch")
 [[ $keycloak == yes ]] && flags+=(keycloak)
 [[ $security == yes && $keycloak == no ]] && flags+=(external-idp)
 [[ $openapi == yes ]] && flags+=(openapi)
+[[ $error_handling == yes ]] && flags+=(error-handling) || flags+=(spring-problemdetails)
 [[ $security == yes ]] && flags+=("security-$([[ $openapi == yes ]] && echo openapi || echo noopenapi)")
 rendered=$(mktemp); agents=$(mktemp); trap 'rm -f "$rendered" "$agents"' EXIT
 render_template "$assets/AGENTS.md.tmpl" "${flags[@]}" > "$rendered"
@@ -164,6 +170,31 @@ if [[ $build == gradle && $checkstyle == yes ]] && ! grep -q '^checkstyle {' "$g
     cat "$assets/gradle/checkstyle.gradle.kts" >> "$gradle"
     grep -q '^    checkstyle$' "$gradle" || die "could not add checkstyle plugin (no plugins { } in build.gradle.kts)"
     echo "added: checkstyle to build.gradle.kts"
+fi
+
+# --- 3b. error-handling-spring-boot-starter in the build (once) ---
+if [[ $error_handling == yes && $build == maven ]] && ! grep -q '<artifactId>error-handling-spring-boot-starter</artifactId>' "$pom"; then
+    # Right after the first <dependencies>: the project's own list (dependencyManagement comes later).
+    awk -v version="$ERROR_HANDLING_VERSION" '
+        { print }
+        !done && /<dependencies>/ {
+            print "\t\t<dependency>"
+            print "\t\t\t<groupId>io.github.wimdeblauwe</groupId>"
+            print "\t\t\t<artifactId>error-handling-spring-boot-starter</artifactId>"
+            print "\t\t\t<version>" version "</version>"
+            print "\t\t</dependency>"
+            done = 1
+        }
+    ' "$pom" > "$pom.tmp" && mv "$pom.tmp" "$pom"
+    grep -q 'error-handling-spring-boot-starter' "$pom" || die "could not add error-handling-spring-boot-starter to pom.xml"
+    echo "added: error-handling-spring-boot-starter to pom.xml"
+fi
+if [[ $error_handling == yes && $build == gradle ]] && ! grep -q 'error-handling-spring-boot-starter' "$gradle"; then
+    awk -v dep="    implementation(\"io.github.wimdeblauwe:error-handling-spring-boot-starter:$ERROR_HANDLING_VERSION\")" '
+        { print } !done && /^dependencies \{$/ { print dep; done = 1 }
+    ' "$gradle" > "$gradle.tmp" && mv "$gradle.tmp" "$gradle"
+    grep -q 'error-handling-spring-boot-starter' "$gradle" || die "could not add error-handling-spring-boot-starter to build.gradle.kts"
+    echo "added: error-handling-spring-boot-starter to build.gradle.kts"
 fi
 
 # Portable tools only from here on (no grep -P, sed -i): it must run on macOS too.
@@ -221,6 +252,7 @@ fi
 [[ $keycloak == yes ]] && readme_flags+=(keycloak)
 [[ $security == yes && $keycloak == no ]] && readme_flags+=(external-idp)
 [[ $openapi == yes ]] && readme_flags+=(openapi)
+[[ $error_handling == yes ]] && readme_flags+=(error-handling) || readme_flags+=(spring-problemdetails)
 [[ $security == yes ]] && readme_flags+=("security-$([[ $openapi == yes ]] && echo openapi || echo noopenapi)")
 
 readme_tmpl=$(mktemp); readme=$(mktemp); workflow=$(mktemp)
@@ -240,7 +272,21 @@ fi
 
 # --- 6. REST API errors as ProblemDetail (RFC 9457) ---
 props="$project/src/main/resources/application.properties"
-if ! grep -q '^spring.mvc.problemdetails.enabled=' "$props" 2>/dev/null; then
+if [[ $error_handling == yes ]]; then
+    # Spring's own ProblemDetail handler stays off: it would answer validation errors before the starter,
+    # without the field errors.
+    if ! grep -q '^error.handling.use-problem-detail-format=' "$props" 2>/dev/null; then
+        {
+            printf '\n# API errors: error-handling-spring-boot-starter, as ProblemDetail (RFC 9457).\n'
+            printf '# Client errors (4xx) are logged at DEBUG, server errors (5xx) at ERROR with the stack trace.\n'
+            printf 'error.handling.use-problem-detail-format=true\n'
+            printf 'error.handling.log-levels.4xx=DEBUG\n'
+            printf 'error.handling.log-levels.5xx=ERROR\n'
+            printf 'error.handling.full-stacktrace-http-statuses=5xx\n'
+        } >> "$props"
+        echo "added: error.handling properties"
+    fi
+elif ! grep -q '^spring.mvc.problemdetails.enabled=' "$props" 2>/dev/null; then
     printf '\n# API errors are returned as ProblemDetail (RFC 9457).\nspring.mvc.problemdetails.enabled=true\n' >> "$props"
     echo "added: spring.mvc.problemdetails.enabled=true"
 fi
@@ -409,9 +455,9 @@ fi
 # --- 10. OpenAPI: OpenApiConfig with the API description from openapi-readme.md (Markdown) ---
 # Spring configuration of the whole application: infrastructure/config/ (clean) or config/ (layered), in the
 # root package (outside every module with Modulith).
+[[ $arch == clean ]] && config_package="$package.infrastructure.config" || config_package="$package.config"
+config_dir=${config_package//.//}
 if [[ $openapi == yes ]]; then
-    [[ $arch == clean ]] && config_package="$package.infrastructure.config" || config_package="$package.config"
-    config_dir=${config_package//.//}
     # The title is a Java string: escape backslashes and quotes.
     title=${name//\\/\\\\}; title=${title//\"/\\\"}
     oa_flags=(); [[ $security == yes ]] && oa_flags+=(security) || oa_flags+=(nosecurity)
@@ -422,4 +468,17 @@ if [[ $openapi == yes ]]; then
     install_file "$oa_config" "src/main/java/$config_dir/OpenApiConfig.java"
     fill_placeholders "$assets/openapi/OpenApiConfigTests.java.tmpl" "package=$config_package" > "$oa_tests"
     install_file "$oa_tests" "src/test/java/$config_dir/OpenApiConfigTests.java"
+fi
+
+# --- 11. Error handling: ErrorHandlingConfig hides 5xx details (and writes 401/403 as ProblemDetail) ---
+if [[ $error_handling == yes ]]; then
+    eh_flags=(); [[ $security == yes ]] && eh_flags+=(security) || eh_flags+=(nosecurity)
+    eh_rendered=$(mktemp); eh_config=$(mktemp); eh_tests=$(mktemp)
+    trap 'rm -f "$rendered" "$readme_tmpl" "$readme" "$workflow" "${realm:-}" "${oa_rendered:-}" "${oa_config:-}" \
+        "${oa_tests:-}" "$eh_rendered" "$eh_config" "$eh_tests"' EXIT
+    render_template "$assets/errorhandling/ErrorHandlingConfig.java.tmpl" "${eh_flags[@]}" > "$eh_rendered"
+    fill_placeholders "$eh_rendered" "package=$config_package" > "$eh_config"
+    install_file "$eh_config" "src/main/java/$config_dir/ErrorHandlingConfig.java"
+    fill_placeholders "$assets/errorhandling/ErrorHandlingConfigTests.java.tmpl" "package=$config_package" > "$eh_tests"
+    install_file "$eh_tests" "src/test/java/$config_dir/ErrorHandlingConfigTests.java"
 fi

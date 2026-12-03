@@ -20,6 +20,7 @@ When to read this: before asking the user for options (step 1) and before callin
 | CQRS | yes / no | no | **not allowed** when database = none |
 | Spring Security | yes / no | no | OAuth2 resource server (JWT) |
 | Keycloak | yes / no | no | only with Spring Security: local Keycloak with a test realm in `compose.yaml`; without it the issuer comes from `OAUTH2_ISSUER_URI` |
+| error handling | yes / no | yes | error-handling-spring-boot-starter (not on Initializr; `apply-assets.sh` adds it), ProblemDetail format |
 | OpenAPI | yes / no | yes | springdoc-openapi (Swagger UI), `OpenApiConfig`, API description from `openapi-readme.md` |
 | Observability | yes / no | no | Prometheus metrics, OpenTelemetry traces, Grafana LGTM in `compose.yaml` |
 | `.editorconfig` | yes / no | yes | |
@@ -36,6 +37,12 @@ If the user asks for a combination that is not allowed, explain why in one sente
   `README.md` (the chosen options, build/run, API, structure; nothing about AI tooling),
   `docs/security/owasp-checklist.md`, the `owasp-review` project skill, and
   `spring.threads.virtual.enabled=true` (requests run on virtual threads).
+- Error handling: `apply-assets.sh` adds `io.github.wimdeblauwe:error-handling-spring-boot-starter` (pinned
+  version) to `pom.xml` or `build.gradle.kts`, sets `error.handling.*` (ProblemDetail format, 4xx logged at
+  DEBUG, 5xx at ERROR with the stack trace) and writes `ErrorHandlingConfig` and its test: 5xx responses get a
+  fixed text; with Spring Security it also has the 401/403 handlers that `SecurityConfig` uses (see
+  `security.md`). Without it, `spring.mvc.problemdetails.enabled=true` (Spring's own ProblemDetail). The two
+  are never on together: Spring's handler would answer validation errors first, without the field errors.
 - OpenAPI: `springdoc-openapi`. `apply-assets.sh` writes `OpenApiConfig` (in `infrastructure/config/` or
   `config/`) and its test: it reads the API description from `src/main/resources/openapi-readme.md`
   (Markdown) at startup when the file exists, otherwise it uses a short default text; with Spring Security it
@@ -67,7 +74,7 @@ scripts/initializr.sh --out DIR --group G --artifact A [--name N] [--package P] 
     [--observability yes|no] [--security yes|no] [--keycloak yes|no] [--openapi yes|no] [--build maven|gradle]
 scripts/apply-assets.sh --project DIR --db X --access Y --arch Z --cqrs yes|no --modulith yes|no \
     [--observability yes|no] [--security yes|no] [--keycloak yes|no] [--openapi yes|no] \
-    [--no-checkstyle] [--no-editorconfig] [--no-openwiki] [--no-ci]
+    [--error-handling yes|no] [--no-checkstyle] [--no-editorconfig] [--no-openwiki] [--no-ci]
 ```
 
 `apply-assets.sh` finds the build tool itself (`pom.xml` or `build.gradle.kts`).

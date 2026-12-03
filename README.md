@@ -108,6 +108,7 @@ The agent asks for these when it starts. Every option can be changed; the defaul
 | CQRS | yes / no | no | only with a database |
 | Spring Security | yes / no | no | OAuth2 resource server (JWT bearer tokens) |
 | Keycloak | yes / no | no | only with Spring Security: a local Keycloak with a test realm and user through Docker Compose; without it the issuer comes from `OAUTH2_ISSUER_URI` |
+| Error handling | yes / no | yes | API errors through [error-handling-spring-boot-starter](https://github.com/wimdeblauwe/error-handling-spring-boot-starter) as ProblemDetail, 5xx details hidden, 401/403 in the same format; without it Spring's own ProblemDetail |
 | OpenAPI | yes / no | yes | springdoc-openapi and Swagger UI; the API description is read from `src/main/resources/openapi-readme.md` (Markdown) when the file exists |
 | Observability | yes / no | no | Prometheus metrics at `/actuator/prometheus`, OpenTelemetry traces, Grafana at `localhost:3000` through Docker Compose |
 | `.editorconfig` | yes / no | yes | |

@@ -23,8 +23,13 @@ Dependency rule: `web` → `application` → `domain` ← `infrastructure`. Noth
 - `infrastructure`: implements the ports. JPA entities live here as a separate persistence model and are mapped
   to/from domain objects. This keeps JPA out of `domain`.
 - `web`: maps HTTP to use cases. Request/response DTOs are records with Bean Validation. Errors are
-  `ProblemDetail` (RFC 9457): `spring.mvc.problemdetails.enabled=true` is already set, so throwing
-  `ResponseStatusException(NOT_FOUND, ...)` is enough. Add an `@RestControllerAdvice` only for custom mappings.
+  `ProblemDetail` (RFC 9457):
+  - with error handling (`--error-handling yes`, the default): a use case throws its own exception from
+    `application/<feature>/`, e.g. `NoteNotFoundException` with `@ResponseStatus(NOT_FOUND)`; the starter
+    turns it into the response (see "Errors" in `AGENTS.md`). No `@RestControllerAdvice`, no
+    `ResponseStatusException`.
+  - without it: `spring.mvc.problemdetails.enabled=true` is already set, so throwing
+    `ResponseStatusException(NOT_FOUND, ...)` is enough. Add an `@RestControllerAdvice` only for custom mappings.
 
 ## The example to generate
 
@@ -39,7 +44,8 @@ With a database: feature `note` (`id UUID`, `text String` max 500, `createdAt In
 - `domain/note/Note` (record or final class), `domain/note/NoteRepository` (port: `save`, `findById`).
 - `application/note/CreateNote`, `application/note/GetNote` (or command/query handlers with CQRS, see `cqrs.md`).
 - `infrastructure/note/` — adapter implementing `NoteRepository` (see `persistence.md`).
-- `web/note/NoteController` — `POST /api/notes`, `GET /api/notes/{id}` (404 as ProblemDetail).
+- `web/note/NoteController` — `POST /api/notes`, `GET /api/notes/{id}` (404 as ProblemDetail; with error
+  handling from `application/note/NoteNotFoundException`).
 - Tests: unit tests for use cases, `@WebMvcTest` for the controller, a persistence test for the adapter.
 
 ## Example port and use case

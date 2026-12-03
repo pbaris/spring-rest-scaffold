@@ -286,3 +286,10 @@ In detail:
 - Every project runs requests on virtual threads (`spring.threads.virtual.enabled=true`), with no option.
 - Names with quotes or `&` are XML-escaped in `pom.xml`; `apply-assets.sh` decodes them for `README.md` and the
   OpenAPI title.
+- New option error handling (default yes, `--error-handling no`): error-handling-spring-boot-starter 5.2.0
+  (Initializr does not offer it; `apply-assets.sh` adds it to the build) with `use-problem-detail-format`, so
+  errors stay ProblemDetail. Spring's `spring.mvc.problemdetails.enabled` is then left out: both on, Spring's
+  handler answers validation errors first and the field errors are lost. `ErrorHandlingConfig` (written by the
+  script) hides 5xx details and, with Spring Security, writes 401/403 as ProblemDetail through the starter's
+  `UnauthorizedEntryPoint` and `ApiErrorResponseAccessDeniedHandler`. Step 1 now asks data access and CQRS in
+  one question, to make room for an "API" question (OpenAPI, error handling).

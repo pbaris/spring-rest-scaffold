@@ -29,6 +29,7 @@ Read `references/options.md`. Every option below is the user's to set; never fix
   in `compose.yaml`, otherwise the issuer comes from `OAUTH2_ISSUER_URI`
 - OpenAPI yes/no (yes): springdoc and Swagger UI, `OpenApiConfig` with the API description from
   `src/main/resources/openapi-readme.md` (Markdown)
+- error handling yes/no (yes): API errors through error-handling-spring-boot-starter, as ProblemDetail
 - `.editorconfig`, checkstyle, OpenWiki, CI with GitHub Actions (all yes)
 - Spring Boot (latest stable 4.x, from the Initializr metadata) and Java (25)
 - build tool `maven`/`gradle` (`maven`); Gradle means the Kotlin DSL (`build.gradle.kts`)
@@ -48,11 +49,13 @@ Ask in at most two calls of up to four questions each:
      Security). Say that the default is none. Keycloak without Spring Security is not allowed: say so and ask
      again.
 2. Call two:
-   - **Data access**: `jpa`, `jdbc`. Only when database ≠ `none`.
-   - **CQRS**: no, yes. Only when database ≠ `none`; with no database, CQRS is no.
-   - **Project files** (`multiSelect`): OpenAPI (springdoc, Swagger UI), code style (`.editorconfig` and
-     checkstyle), OpenWiki, CI (GitHub Actions). Say that the user should tick the ones to keep, that the
-     default is all four, and that they can keep only one of `.editorconfig` and checkstyle by typing it.
+   - **Data access and CQRS**: `jpa`, `jdbc`, `jpa + CQRS`, `jdbc + CQRS`. Only when database ≠ `none`;
+     with no database, CQRS is no.
+   - **API** (`multiSelect`): OpenAPI (springdoc, Swagger UI, API description in Markdown), error handling
+     (error-handling-spring-boot-starter, ProblemDetail). Say that the default is both.
+   - **Project files** (`multiSelect`): code style (`.editorconfig` and checkstyle), OpenWiki, CI (GitHub
+     Actions). Say that the user should tick the ones to keep, that the default is all three, and that they
+     can keep only one of `.editorconfig` and checkstyle by typing it.
    - **Versions and build**: "Spring Boot <latest> + Java 25, Maven", "Spring Boot <latest> + Java 25,
      Gradle (Kotlin DSL)" and "Change".
 
@@ -92,16 +95,17 @@ It refuses a non-empty target directory. Never delete the user's files to make i
 ```bash
 scripts/apply-assets.sh --project <dir> --db <db> --access <access> --arch <arch> \
     --cqrs <yes|no> --modulith <yes|no> --observability <yes|no> \
-    --security <yes|no> --keycloak <yes|no> --openapi <yes|no> \
+    --security <yes|no> --keycloak <yes|no> --openapi <yes|no> --error-handling <yes|no> \
     [--no-checkstyle] [--no-editorconfig] [--no-openwiki] [--no-ci]
 ```
 
 This puts the rule files in the project root, adds checkstyle to the build (`pom.xml` or `build.gradle.kts`),
 renders `AGENTS.md` and a `README.md` that describes the chosen options, fixes the Initializr code for
 checkstyle, turns on virtual threads, and prepares Liquibase when there is a database. With OpenAPI it writes
-`OpenApiConfig` and its test. It also installs the OWASP checklist (`docs/security/owasp-checklist.md`) and the
-`owasp-review` project skill (`.agents/skills/`, linked from `.claude/skills/`), so every later review checks
-the OWASP lists too.
+`OpenApiConfig` and its test. With error handling it adds the starter and its properties, and writes
+`ErrorHandlingConfig` (5xx details hidden; with Spring Security also the 401/403 handlers) and its test. It
+also installs the OWASP checklist (`docs/security/owasp-checklist.md`) and the `owasp-review` project skill
+(`.agents/skills/`, linked from `.claude/skills/`), so every later review checks the OWASP lists too.
 
 ## 5. Read only what applies
 

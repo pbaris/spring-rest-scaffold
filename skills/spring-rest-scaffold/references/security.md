@@ -67,6 +67,63 @@ public class SecurityConfig {
 }
 ```
 
+### With error handling (`--error-handling yes`, the default)
+
+`ErrorHandlingConfig` (written by `apply-assets.sh`) has two beans that write 401 and 403 as ProblemDetail, like
+every other error. Use them for a missing token (`exceptionHandling`) and for an invalid one
+(`oauth2ResourceServer`, which has its own entry point):
+
+```java
+package com.acme.app.infrastructure.config;
+
+import io.github.wimdeblauwe.errorhandlingspringbootstarter.ApiErrorResponseAccessDeniedHandler;
+import io.github.wimdeblauwe.errorhandlingspringbootstarter.UnauthorizedEntryPoint;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.security.config.Customizer;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
+import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.web.SecurityFilterChain;
+
+/** Bearer-token security: public health and API docs, everything else needs a valid JWT. */
+@Configuration
+public class SecurityConfig {
+
+    /**
+     * Builds the security filter chain. 401 and 403 are ProblemDetail responses from {@link ErrorHandlingConfig}.
+     *
+     * @param http the security builder
+     * @param unauthorizedEntryPoint writes 401 responses
+     * @param accessDeniedHandler writes 403 responses
+     * @return the filter chain
+     * @throws Exception if the chain cannot be built
+     */
+    @Bean
+    public SecurityFilterChain securityFilterChain(HttpSecurity http, UnauthorizedEntryPoint unauthorizedEntryPoint,
+            ApiErrorResponseAccessDeniedHandler accessDeniedHandler) throws Exception {
+        return http
+                .csrf(AbstractHttpConfigurer::disable)
+                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .authorizeHttpRequests(auth -> auth
+                        .requestMatchers("/actuator/health", "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**")
+                        .permitAll()
+                        .anyRequest().authenticated())
+                .oauth2ResourceServer(oauth2 -> oauth2
+                        .jwt(Customizer.withDefaults())
+                        .authenticationEntryPoint(unauthorizedEntryPoint)
+                        .accessDeniedHandler(accessDeniedHandler))
+                .exceptionHandling(exceptions -> exceptions
+                        .authenticationEntryPoint(unauthorizedEntryPoint)
+                        .accessDeniedHandler(accessDeniedHandler))
+                .build();
+    }
+}
+```
+
+In `@WebMvcTest` tests import both: `@Import({SecurityConfig.class, ErrorHandlingConfig.class})`. Check the
+`401` case for `application/problem+json` too.
+
 ## Tests
 
 - `@WebMvcTest` does not pick up `@Configuration` classes: `@Import(SecurityConfig.class)` and mock the

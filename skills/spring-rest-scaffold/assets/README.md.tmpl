@@ -21,7 +21,12 @@ REST API built with Spring Boot {{boot}} and Java {{java}}.
 | API documentation | springdoc-openapi (Swagger UI) |
 <!-- endif:openapi -->
 | Request threads | Virtual threads |
+<!-- if:error-handling -->
+| Error responses | ProblemDetail (RFC 9457), through error-handling-spring-boot-starter |
+<!-- endif:error-handling -->
+<!-- if:spring-problemdetails -->
 | Error responses | ProblemDetail (RFC 9457) |
+<!-- endif:spring-problemdetails -->
 
 Always included: Spring Web, Spring Boot Actuator, Bean Validation, Lombok.
 
@@ -104,6 +109,13 @@ the file exists; otherwise a short default text is shown. Endpoint descriptions 
 <!-- endif:openapi -->
 
 Errors are returned as `application/problem+json` (ProblemDetail).
+<!-- if:error-handling -->
+[error-handling-spring-boot-starter](https://github.com/wimdeblauwe/error-handling-spring-boot-starter) builds
+them: `type` is the error code (e.g. `note-not-found`), `detail` the message, and validation errors list each
+field in `fieldErrors`. Server errors (5xx) show a fixed text; the details are only in the log. The mapping of
+exceptions to statuses and codes is in `application.properties` (`error.handling.*`) and in annotations on the
+exceptions (`@ResponseStatus`, `@ResponseErrorCode`).
+<!-- endif:error-handling -->
 
 ## Project structure
 

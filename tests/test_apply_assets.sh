@@ -24,7 +24,19 @@ assert_file "$p/AGENTS.md"
 assert_eq "@AGENTS.md" "$(cat "$p/CLAUDE.md")" "CLAUDE.md imports AGENTS.md"
 assert_contains "$p/pom.xml" 'maven-checkstyle-plugin'
 assert_contains "$p/pom.xml" '\$\{project.basedir\}/checkstyle.xml'
-assert_contains "$p/src/main/resources/application.properties" '^spring.mvc.problemdetails.enabled=true$'
+# Error handling (default on): error-handling-spring-boot-starter as ProblemDetail; Spring's own ProblemDetail
+# handler stays off, because it would answer validation errors first, without the field errors.
+assert_contains "$p/pom.xml" '<artifactId>error-handling-spring-boot-starter</artifactId>'
+assert_contains "$p/src/main/resources/application.properties" '^error.handling.use-problem-detail-format=true$'
+assert_contains "$p/src/main/resources/application.properties" '^error.handling.log-levels.4xx=DEBUG$'
+assert_not_contains "$p/src/main/resources/application.properties" 'spring.mvc.problemdetails'
+ehc="$p/src/main/java/com/acme/demo/infrastructure/config/ErrorHandlingConfig.java"
+assert_file "$ehc"
+assert_contains "$ehc" 'withoutServerErrorDetails'
+assert_not_contains "$ehc" '\{\{|<!--|UnauthorizedEntryPoint'
+assert_file "$p/src/test/java/com/acme/demo/infrastructure/config/ErrorHandlingConfigTests.java"
+assert_contains "$p/AGENTS.md" '^## Errors$'
+assert_contains "$p/README.md" 'error-handling-spring-boot-starter'
 assert_contains "$p/src/main/resources/application.properties" '^spring.threads.virtual.enabled=true$'
 # OpenAPI (default on): OpenApiConfig loads src/main/resources/openapi-readme.md (Markdown) when it exists.
 oac="$p/src/main/java/com/acme/demo/infrastructure/config/OpenApiConfig.java"
@@ -85,7 +97,9 @@ bash "$S/apply-assets.sh" --project "$p" "${opts[@]}" >/dev/null || fail "second
 assert_eq 1 "$(grep -c '<artifactId>maven-checkstyle-plugin</artifactId>' "$p/pom.xml")" "checkstyle plugin once"
 app=$(find "$p/src/main/java" -name '*Application.java')
 assert_eq 1 "$(grep -c 'Entry point of the' "$app")" "javadoc once"
-assert_eq 1 "$(grep -c '^spring.mvc.problemdetails.enabled' "$p/src/main/resources/application.properties")" "problemdetails once"
+assert_eq 1 "$(grep -c '^error.handling.use-problem-detail-format' "$p/src/main/resources/application.properties")" \
+    "error handling properties once"
+assert_eq 1 "$(grep -c '<artifactId>error-handling-spring-boot-starter</artifactId>' "$p/pom.xml")" "error handling dependency once"
 assert_eq 1 "$(grep -c '^spring.threads.virtual.enabled' "$p/src/main/resources/application.properties")" "virtual threads once"
 assert_eq 1 "$(grep -c '^### spring-rest-scaffold' "$p/.gitignore")" "gitignore block once"
 
@@ -108,7 +122,14 @@ q="$T/c"
 # A name with quotes and '&': Maven keeps it XML-escaped in pom.xml; README and OpenApiConfig get it as typed.
 bash "$S/initializr.sh" --out "$q" --group com.acme --artifact demo --name 'Demo "Notes" & Co' >/dev/null ||
     fail "initializr failed (c)"
-bash "$S/apply-assets.sh" --project "$q" "${opts[@]}" --no-checkstyle --no-openwiki --no-ci >/dev/null || fail "apply-assets failed (c)"
+bash "$S/apply-assets.sh" --project "$q" "${opts[@]}" --no-checkstyle --no-openwiki --no-ci --error-handling no >/dev/null ||
+    fail "apply-assets failed (c)"
+# Without the error handling starter: Spring's own ProblemDetail responses.
+assert_contains "$q/src/main/resources/application.properties" '^spring.mvc.problemdetails.enabled=true$'
+assert_not_contains "$q/src/main/resources/application.properties" 'error.handling'
+assert_not_contains "$q/pom.xml" 'error-handling-spring-boot-starter'
+[[ -z "$(find "$q/src" -name 'ErrorHandlingConfig*.java')" ]] || fail "ErrorHandlingConfig without error handling"
+assert_not_contains "$q/AGENTS.md" '^## Errors$'
 assert_no_file "$q/checkstyle.xml"
 assert_no_file "$q/openwiki/INSTRUCTIONS.md"
 assert_no_file "$q/.openwikiignore"
@@ -214,6 +235,9 @@ bash "$S/apply-assets.sh" --project "$h" --db none --access none --arch layered 
 hoac="$h/src/main/java/com/acme/demo/config/OpenApiConfig.java"
 assert_file "$hoac"
 assert_contains "$hoac" 'addSecuritySchemes\(BEARER'
+# With Spring Security, 401 and 403 come from the error handling starter too.
+assert_contains "$h/src/main/java/com/acme/demo/config/ErrorHandlingConfig.java" 'UnauthorizedEntryPoint unauthorizedEntryPoint'
+assert_contains "$h/src/main/java/com/acme/demo/config/ErrorHandlingConfig.java" 'ApiErrorResponseAccessDeniedHandler accessDeniedHandler'
 assert_file "$h/src/test/java/com/acme/demo/config/OpenApiConfigTests.java"
 assert_contains "$h/pom.xml" 'spring-boot-starter-security-oauth2-resource-server'
 hp="$h/src/main/resources/application.properties"
@@ -318,6 +342,7 @@ assert_contains "$k/README.md" '^\| Group / artifact \| `com.acme` / `demo` \|$'
 assert_contains "$k/README.md" '^\./gradlew build$'
 assert_contains "$k/README.md" '^\./gradlew bootRun$'
 assert_contains "$k/AGENTS.md" '\./gradlew build'
+assert_contains "$kb" '^    implementation\("io\.github\.wimdeblauwe:error-handling-spring-boot-starter:[0-9.]+"\)$'
 assert_contains "$k/.github/workflows/ci.yml" 'run: \./gradlew build'
 assert_contains "$k/.github/workflows/ci.yml" 'cache: gradle'
 assert_contains "$p/README.md" '^\| Build \| Maven \(wrapper included\) \|$'

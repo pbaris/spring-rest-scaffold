@@ -76,6 +76,15 @@ render_template "$SKILL_DIR/assets/AGENTS.md.tmpl" arch-clean security security-
 for x in '^## Authentication$' 'references|SecurityConfig' 'jwt\(\)'; do
     assert_contains "$T/agents-sec" "$x"
 done
+render_template "$R" arch-clean nodb error-handling > "$T/readme-eh" || fail "README render failed: error handling"
+assert_contains "$T/readme-eh" 'error-handling-spring-boot-starter'
+assert_eq 1 "$(grep -c '^| Error responses |' "$T/readme-eh")" "one error responses row"
+render_template "$R" arch-clean nodb spring-problemdetails > "$T/readme-pd" || fail "README render failed: problemdetails"
+assert_not_contains "$T/readme-pd" 'error-handling-spring-boot-starter'
+assert_contains "$T/readme-pd" '^\| Error responses \| ProblemDetail \(RFC 9457\) \|$'
+render_template "$SKILL_DIR/assets/AGENTS.md.tmpl" arch-clean error-handling > "$T/agents-eh" || fail "AGENTS render failed: eh"
+assert_contains "$T/agents-eh" '^## Errors$'
+assert_contains "$T/agents-eh" '@ResponseErrorCode'
 render_template "$R" arch-clean nodb ci > "$T/readme-ci" || fail "README render failed: ci"
 assert_contains "$T/readme-ci" '^## Continuous integration$'
 render_template "$R" arch-clean nodb > "$T/readme-noci"

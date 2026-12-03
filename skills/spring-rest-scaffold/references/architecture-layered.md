@@ -6,7 +6,7 @@ When to read this: the user chose `--arch layered`. With Modulith, apply this in
 
 ```
 com.acme.app
-├── web/          REST controllers, request/response DTOs (errors: ResponseStatusException → ProblemDetail)
+├── web/          REST controllers, request/response DTOs (errors → ProblemDetail, see below)
 ├── service/      business logic, @Transactional
 ├── repository/   Spring Data repositories (only with a database)
 ├── domain/       entities (only with a database)
@@ -14,6 +14,12 @@ com.acme.app
 ```
 
 Calls go down only: `web` → `service` → `repository`. Controllers never call repositories.
+
+Errors are `ProblemDetail` (RFC 9457). With error handling (`--error-handling yes`, the default) a service throws
+its own exception from `service/`, e.g. `NoteNotFoundException` with `@ResponseStatus(NOT_FOUND)`, and the
+starter turns it into the response (see "Errors" in `AGENTS.md`); no `@RestControllerAdvice`, no
+`ResponseStatusException`. Without it, throw `ResponseStatusException(NOT_FOUND, ...)`
+(`spring.mvc.problemdetails.enabled=true` is already set).
 Entities never leave the service layer: controllers return DTOs (records).
 
 ## The example to generate

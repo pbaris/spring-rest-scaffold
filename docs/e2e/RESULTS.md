@@ -135,6 +135,21 @@ had to change.
 `compose.yaml` and no `keycloak/`. `spring.threads.virtual.enabled=true` is set. Started by hand, `/v3/api-docs`
 showed the Markdown file as the description, and the default text once the file was removed.
 
+## Error handling (2026-12-03)
+
+error-handling-spring-boot-starter 5.2.0 declares Spring Boot 4.1; it works on 4.2.0. Tried first in a scratch
+project with MockMvc: with `spring.mvc.problemdetails.enabled=true` as well, Spring's handler answered
+validation errors and the field errors were lost, so the skill turns it off when the starter is on. 405 and
+unknown paths keep Spring Boot's own response; the starter does not handle them.
+
+`claude -p`, `postgresql` + JPA, clean, Modulith, Spring Security without Keycloak, error handling and OpenAPI
+by default: `./mvnw verify` BUILD SUCCESS (19 tests, rerun by hand with `clean`). The agent wrote
+`note/application/NoteNotFoundException` (no `ResponseStatusException`, no `@RestControllerAdvice`), wired
+`UnauthorizedEntryPoint` and `ApiErrorResponseAccessDeniedHandler` from `ErrorHandlingConfig` into
+`SecurityConfig` for missing and invalid tokens, and imported both configs in the `@WebMvcTest`. The shared
+configuration stayed in `infrastructure/config/` of the root package; `ModularityTests` passes. The OWASP review
+found nothing high; it reported `postgres:latest` in `compose.yaml` and the Testcontainers setup.
+
 ## Still open
 
 - Spring Data JDBC on MariaDB, SQL Server, Oracle and Db2.
