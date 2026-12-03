@@ -24,7 +24,9 @@ You write `SecurityConfig` and the tests below.
   the use case when the example needs an owner. The example notes stay shared: no owner column.
 - Never log tokens or put them in URLs.
 - `SecurityConfig` goes in `infrastructure/config/` (clean) or `config/` (layered). With Modulith, put it in
-  that package of the application's root package, outside every module.
+  that package of the application's root package, not inside a feature module. Modulith sees that top-level
+  package (`infrastructure` or `config`) as a module of its own; nothing depends on it, so
+  `ModularityTests` still passes.
 
 ## SecurityConfig
 
