@@ -57,6 +57,17 @@ if [[ $openwiki == yes ]]; then
     install_file "$assets/openwikiignore" .openwikiignore
 fi
 
+# OWASP review: a checklist for people, one project skill for every agent tool.
+# OpenCode and Codex read .agents/skills/, Claude Code reads .claude/skills/ (a relative link).
+install_file "$assets/security/owasp-checklist.md" docs/security/owasp-checklist.md
+install_file "$assets/skills/owasp-review/SKILL.md" .agents/skills/owasp-review/SKILL.md
+link="$project/.claude/skills/owasp-review"
+if [[ ! -e "$link" && ! -L "$link" ]]; then
+    mkdir -p "$project/.claude/skills"
+    ln -s ../../.agents/skills/owasp-review "$link"
+    echo "added: .claude/skills/owasp-review"
+fi
+
 # .gitignore for team work. Initializr ignores the whole .vscode/ folder, which would also hide the
 # shared settings; a folder ignored as a whole cannot be re-included, so it becomes .vscode/* here.
 gitignore="$project/.gitignore"

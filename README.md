@@ -141,7 +141,9 @@ For portability, the frontmatter has only the fields of the shared spec (`name`,
 | File (root) | Read by |
 |---|---|
 | `README.md` | people: the chosen options, how to build and run, API, structure (nothing about AI tooling) |
-| `AGENTS.md` | every agent: architecture, code style, Lombok, Git commits, database, documentation style |
+| `AGENTS.md` | every agent: architecture, code style, Lombok, Git commits, security review, database, documentation style |
+| `docs/security/owasp-checklist.md` | people and agents: OWASP Top 10:2025 and API Security Top 10:2023, checked in every code review |
+| `.agents/skills/owasp-review/` | OpenCode, Codex; `.claude/skills/owasp-review` links to it for Claude Code |
 | `CLAUDE.md` | Claude Code; it holds only `@AGENTS.md` |
 | `checkstyle.xml` | Maven (breaks the build), IntelliJ (CheckStyle-IDEA), VS Code (Checkstyle for Java) |
 | `.editorconfig` | IntelliJ (built in), VS Code (EditorConfig extension) |

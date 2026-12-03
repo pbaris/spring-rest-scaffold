@@ -162,3 +162,9 @@ Tests that use the database start {{database}} in Docker through Testcontainers 
 - All Spring configuration is in `src/main/resources/application.properties`.
 - Local overrides go in `application-local.properties` or `.env`. Both are git-ignored; share an `.env.example`
   instead.
+
+## Security
+
+Every code review checks the [OWASP Top 10:2025](https://top10.owasp.org/2025/) and the
+[OWASP API Security Top 10:2023](https://api-security.owasp.org/editions/2023/en/0x11-t10/), all 20 items.
+The checklist is in [`docs/security/owasp-checklist.md`](docs/security/owasp-checklist.md).

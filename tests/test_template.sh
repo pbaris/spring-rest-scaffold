@@ -49,7 +49,7 @@ for fl in "arch-clean nodb" "arch-layered db container-db jpa cqrs modulith chec
     render_template "$R" $fl > "$T/readme" || { fail "README render failed: $fl"; continue; }
     assert_not_contains "$T/readme" '[Oo]pen[Ww]iki|AGENTS\.md|CLAUDE\.md|[Aa]gent|\bAI\b|Claude|LLM|caveman|skill'
     for h in '^# \{\{name\}\}$' '^## Options$' '^\| CQRS \| \{\{cqrs\}\} \|$' '^## Getting started$' '^## API$' \
-        '^## Project structure$' '^## Tests$' '^## Configuration$'; do
+        '^## Project structure$' '^## Tests$' '^## Configuration$' '^## Security$'; do
         assert_contains "$T/readme" "$h"
     done
 done
@@ -83,6 +83,19 @@ for x in 'Co-Authored-By' 'under 90 characters' 'application-local.properties' '
     '@NoArgsConstructor\(access = AccessLevel.PRIVATE\)' 'Never use `@Data`' '@EqualsAndHashCode.Include'; do
     assert_contains "$T/min" "$x"
 done
+# Security review: every review checks the OWASP lists, through a project skill or the checklist.
+for x in '^## Security review$' 'owasp-review' 'docs/security/owasp-checklist.md' 'every code review'; do
+    assert_contains "$T/min" "$x"
+done
+CK="$SKILL_DIR/assets/security/owasp-checklist.md"
+assert_eq 10 "$(grep -cE '^### A(0[1-9]|10):2025 - ' "$CK")" "OWASP Top 10:2025 items"
+assert_eq 10 "$(grep -cE '^### API([1-9]|10):2023 - ' "$CK")" "OWASP API Security Top 10:2023 items"
+OS="$SKILL_DIR/assets/skills/owasp-review"
+bash "$REPO_ROOT/tests/validate-skill.sh" "$OS" || fail "owasp-review skill is not a valid skill"
+assert_contains "$OS/SKILL.md" 'docs/security/owasp-checklist.md'
+# The first build gets the same review, before the first commit.
+assert_contains "$SKILL_DIR/SKILL.md" 'owasp-review'
+
 # The Lombok reference shows both patterns as checkstyle-checked examples.
 CS="$SKILL_DIR/references/code-style.md"
 assert_contains "$CS" '^@NoArgsConstructor\(access = AccessLevel.PRIVATE\)$'

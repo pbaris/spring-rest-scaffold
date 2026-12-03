@@ -79,7 +79,9 @@ scripts/apply-assets.sh --project <dir> --db <db> --access <access> --arch <arch
 
 This puts the rule files in the project root, adds checkstyle to `pom.xml`, renders `AGENTS.md` and a
 `README.md` that describes the chosen options, fixes the Initializr code for checkstyle, and prepares Liquibase
-when there is a database.
+when there is a database. It also installs the OWASP checklist (`docs/security/owasp-checklist.md`) and the
+`owasp-review` project skill (`.agents/skills/`, linked from `.claude/skills/`), so every later review checks
+the OWASP lists too.
 
 ## 5. Read only what applies
 
@@ -112,6 +114,10 @@ It must end with `BUILD SUCCESS`. Fix the code until it does. Never edit `checks
 checks (`-Dcheckstyle.skip`, `-DskipTests`) and never report success without this output. If it cannot pass
 because of the environment (e.g. no Docker), say so plainly.
 
+Then review the example against `docs/security/owasp-checklist.md` in the project, as the `owasp-review`
+project skill describes: all 20 items, each a finding, OK or not applicable. Fix the high findings and verify
+again. Keep the review short in the wrap-up: the findings left, if any.
+
 ## 8. First commit
 
 ```bash
@@ -124,6 +130,7 @@ Tell the user, briefly:
 
 - the options used and the example endpoints (Swagger UI at `/swagger-ui.html`)
 - the rule files in the project root and that `AGENTS.md` holds the rules for future work
+- that every code review checks the OWASP Top 10 and API Security Top 10 (`docs/security/owasp-checklist.md`)
 - IntelliJ: install the CheckStyle-IDEA plugin and point it to `checkstyle.xml`; VS Code: install the
   recommended extensions
 - OpenWiki (if chosen): run `openwiki --init` in the project to generate the docs (it needs an API key or

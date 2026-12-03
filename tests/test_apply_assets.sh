@@ -30,6 +30,15 @@ assert_contains "$p/.vscode/extensions.json" 'editorconfig.editorconfig'
 assert_file "$p/openwiki/INSTRUCTIONS.md"
 assert_file "$p/.openwikiignore"
 
+# OWASP review: checklist for people and agents, one project skill shared by every tool.
+assert_file "$p/docs/security/owasp-checklist.md"
+assert_file "$p/.agents/skills/owasp-review/SKILL.md"
+[[ -L "$p/.claude/skills/owasp-review" ]] || fail "no .claude/skills/owasp-review symlink"
+assert_eq "../../.agents/skills/owasp-review" "$(readlink "$p/.claude/skills/owasp-review")" "relative skill link"
+assert_file "$p/.claude/skills/owasp-review/SKILL.md"
+assert_contains "$p/AGENTS.md" '^## Security review$'
+assert_contains "$p/README.md" 'docs/security/owasp-checklist\.md'
+
 # README.md describes the chosen options, with no AI tooling in it.
 rd="$p/README.md"
 assert_contains "$rd" '^# demo$'
