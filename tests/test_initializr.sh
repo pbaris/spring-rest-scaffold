@@ -55,4 +55,8 @@ assert_contains "$T/g/pom.xml" '<name>orders</name>'
 assert_file "$T/g/src/main/java/com/acme/shop/orders/OrdersApplication.java"
 assert_no_file "$T/g/src/main/java/com/acme/demoapp"
 
+# 8. A name with spaces and special characters reaches Initializr unchanged (URL-encoded)
+bash "$I" --out "$T/h" "${common[@]}" --name 'Order Service & Co' >/dev/null || fail "name with spaces failed"
+assert_contains "$T/h/pom.xml" '<name>Order Service &amp; Co</name>'
+
 finish

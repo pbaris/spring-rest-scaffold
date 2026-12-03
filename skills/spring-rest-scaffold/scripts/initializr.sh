@@ -54,12 +54,12 @@ if [[ -z "$boot" ]]; then
     [[ -n "$boot" ]] || die "no stable Spring Boot 4.x found in Initializr metadata"
 fi
 
-params=(
-    -d type=maven-project -d language=java -d packaging=jar
-    -d bootVersion="$boot" -d javaVersion="$java"
-    -d groupId="$group" -d artifactId="$artifact" -d name="$name"
-    -d packageName="$package" -d dependencies="$deps"
-)
+# --data-urlencode, not -d: a value with spaces or '&' (e.g. the name) must reach Initializr unchanged.
+params=()
+for kv in type=maven-project language=java packaging=jar "bootVersion=$boot" "javaVersion=$java" \
+    "groupId=$group" "artifactId=$artifact" "name=$name" "packageName=$package" "dependencies=$deps"; do
+    params+=(--data-urlencode "$kv")
+done
 
 if ! curl -sSf "$INITIALIZR/starter.zip" "${params[@]}" -o "$work/project.zip" 2>/dev/null; then
     # Again without -f, to show Initializr's error message.
