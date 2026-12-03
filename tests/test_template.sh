@@ -68,11 +68,27 @@ assert_contains "$T/readme-obs" '^## Observability$'
 assert_contains "$T/readme-obs" 'localhost:3000'
 render_template "$SKILL_DIR/assets/AGENTS.md.tmpl" arch-clean observability > "$T/agents-obs" || fail "AGENTS render failed"
 assert_contains "$T/agents-obs" '^## Observability$'
+render_template "$R" arch-clean nodb security > "$T/readme-sec" || fail "README render failed: security"
+for x in '^### Authentication$' 'localhost:8180' 'grant_type=password' 'Authorization: Bearer'; do
+    assert_contains "$T/readme-sec" "$x"
+done
+render_template "$SKILL_DIR/assets/AGENTS.md.tmpl" arch-clean security > "$T/agents-sec" || fail "AGENTS render failed"
+for x in '^## Authentication$' 'references|SecurityConfig' 'jwt\(\)'; do
+    assert_contains "$T/agents-sec" "$x"
+done
 render_template "$R" arch-clean nodb ci > "$T/readme-ci" || fail "README render failed: ci"
 assert_contains "$T/readme-ci" '^## Continuous integration$'
 render_template "$R" arch-clean nodb > "$T/readme-noci"
 assert_not_contains "$T/readme-noci" 'Continuous integration'
 assert_not_contains "$T/readme-noci" '^## Observability$'
+assert_not_contains "$T/readme-noci" 'Authentication'
+# The security reference shows a checkstyle-checked SecurityConfig and an MVC test with a mock JWT.
+SR="$SKILL_DIR/references/security.md"
+assert_contains "$SR" '^public class SecurityConfig \{'
+assert_contains "$SR" 'SessionCreationPolicy.STATELESS'
+assert_contains "$SR" 'jwt\(\)'
+assert_contains "$SR" '@SecurityScheme'
+assert_contains "$SKILL_DIR/SKILL.md" 'references/security.md'
 
 # --- The real AGENTS.md.tmpl ---
 TMPL="$SKILL_DIR/assets/AGENTS.md.tmpl"

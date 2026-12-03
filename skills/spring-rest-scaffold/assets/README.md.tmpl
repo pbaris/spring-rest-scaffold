@@ -188,6 +188,27 @@ Tests that use the database start {{database}} in Docker through Testcontainers 
 Every code review checks the [OWASP Top 10:2025](https://top10.owasp.org/2025/) and the
 [OWASP API Security Top 10:2023](https://api-security.owasp.org/editions/2023/en/0x11-t10/), all 20 items.
 The checklist is in [`docs/security/owasp-checklist.md`](docs/security/owasp-checklist.md).
+<!-- if:security -->
+
+### Authentication
+
+Every endpoint needs a JWT bearer token (OAuth2 resource server), except `/actuator/health`, Swagger UI and the
+API docs. The rules are in `SecurityConfig`.
+
+Locally, `./mvnw spring-boot:run` starts Keycloak from `compose.yaml` at http://localhost:8180 (admin console:
+`admin` / `admin`). It imports `keycloak/{{artifact}}-realm.json`: realm `{{artifact}}`, client
+`{{artifact}}-client` and the test user `user` / `password`. Get a token and call the API:
+
+```bash
+TOKEN=$(curl -s -d grant_type=password -d client_id={{artifact}}-client -d username=user -d password=password \
+    http://localhost:8180/realms/{{artifact}}/protocol/openid-connect/token | jq -r .access_token)
+curl -H "Authorization: Bearer $TOKEN" http://localhost:8080/actuator/health
+```
+
+In Swagger UI, click **Authorize** and paste the token. The realm, its users and passwords are for local
+development only. In other environments set `SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI` and
+`SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_AUDIENCES` to your identity provider.
+<!-- endif:security -->
 <!-- if:observability -->
 
 ## Observability

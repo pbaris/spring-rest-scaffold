@@ -105,6 +105,7 @@ The agent asks for these when it starts. Every option can be changed; the defaul
 | Spring Modulith | yes / no | no | |
 | Architecture | `clean`, `layered` | `clean` | with Modulith it applies inside each module |
 | CQRS | yes / no | no | only with a database |
+| Spring Security | yes / no | no | OAuth2 resource server (JWT bearer tokens); Keycloak with a test realm and user through Docker Compose |
 | Observability | yes / no | no | Prometheus metrics at `/actuator/prometheus`, OpenTelemetry traces, Grafana at `localhost:3000` through Docker Compose |
 | `.editorconfig` | yes / no | yes | |
 | Checkstyle | yes / no | yes | `checkstyle.xml` in the root, checked by `./mvnw verify` |
@@ -151,6 +152,7 @@ For portability, the frontmatter has only the fields of the shared spec (`name`,
 | `.editorconfig` | IntelliJ (built in), VS Code (EditorConfig extension) |
 | `lombok.config` | the Lombok compiler |
 | `.gitignore` | Git: personal settings, secrets, logs and build output stay local; rules and docs are shared |
+| `keycloak/<artifactId>-realm.json` | Keycloak (with Spring Security): local realm, client and test user, imported at start |
 | `compose.yaml` | Docker Compose: `./mvnw spring-boot:run` starts the database (non-embedded databases, except Db2) |
 | `.vscode/` | shared settings and recommended extensions for VS Code |
 | `.github/workflows/ci.yml` | GitHub Actions: `./mvnw -B verify` on every push to `main` and every pull request |

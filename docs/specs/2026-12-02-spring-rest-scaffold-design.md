@@ -264,3 +264,7 @@ In detail:
 - New option Observability (default no, `--observability yes`): Prometheus metrics, OpenTelemetry traces and
   the Grafana LGTM stack in `compose.yaml` for local runs. It is removed from `TestcontainersConfiguration`
   (a 3.8 GB image that would start in every test run). Step 1 asks it with Spring Modulith as "Features".
+- New option Spring Security (default no, `--security yes`): OAuth2 resource server with JWT bearer tokens.
+  `apply-assets.sh` sets `issuer-uri` and `audiences`, adds Keycloak 26.8.2 to `compose.yaml` and a realm
+  with a client, an audience mapper and a test user. The agent writes `SecurityConfig`, the OpenAPI bearer
+  scheme and MockMvc tests with `jwt()` from `references/security.md`.

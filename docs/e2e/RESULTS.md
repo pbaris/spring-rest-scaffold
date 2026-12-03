@@ -84,6 +84,15 @@ Nothing in the skill had to change. Initializr picked Spring Modulith `2.2.0-M1`
    security) loaded the `owasp-review` skill on its own, read the checklist and reported all 20 items:
    A05 injection and API7 SSRF as high with file:line and fixes, plus API4, API3, A06, API10, A10, API9.
 
+## Spring Security (2026-12-03)
+
+`claude -p`, `postgresql` + JPA, clean, Spring Security: `./mvnw verify` BUILD SUCCESS (14 tests, rerun by
+hand). The agent wrote `SecurityConfig` and `OpenApiConfig` in `infrastructure/config/` and MockMvc tests with
+`jwt()` plus a `401` case. With `./mvnw spring-boot:run` (PostgreSQL and Keycloak from `compose.yaml`): a token
+from the local realm (`user` / `password`, audience `notes-service`) created and read a note; calls without a
+token got `401`; `/v3/api-docs` lists the bearer scheme. The OWASP review of the first build found nothing high
+and pinned the PostgreSQL image.
+
 ## Still open
 
 - Oracle, SQL Server, DB2, MariaDB: not tested (large images). They may need similar type settings.

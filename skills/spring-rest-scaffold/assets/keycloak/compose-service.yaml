@@ -1,0 +1,12 @@
+  # Local identity provider for JWT bearer tokens (realm, client and test user in keycloak/).
+  # Admin console: http://localhost:8180 (admin / admin). Local development only.
+  keycloak:
+    image: 'quay.io/keycloak/keycloak:26.8.2'
+    command: ['start-dev', '--import-realm']
+    environment:
+      - 'KC_BOOTSTRAP_ADMIN_USERNAME=admin'
+      - 'KC_BOOTSTRAP_ADMIN_PASSWORD=admin'
+    ports:
+      - '8180:8080'
+    volumes:
+      - './keycloak:/opt/keycloak/data/import:ro'

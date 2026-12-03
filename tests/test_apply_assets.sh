@@ -185,6 +185,38 @@ else
     echo "note: docker not running, skipped observability verify"
 fi
 
+# --- Scenario H: no database + Spring Security → resource server, Keycloak in compose.yaml ---
+h="$T/h"
+bash "$S/initializr.sh" --out "$h" --group com.acme --artifact demo --security yes >/dev/null ||
+    fail "initializr failed (h)"
+bash "$S/apply-assets.sh" --project "$h" --db none --access none --arch clean --cqrs no --modulith no \
+    --security yes >/dev/null || fail "apply-assets failed (h)"
+assert_contains "$h/pom.xml" 'spring-boot-starter-security-oauth2-resource-server'
+hp="$h/src/main/resources/application.properties"
+assert_contains "$hp" '^spring.security.oauth2.resourceserver.jwt.issuer-uri=http://localhost:8180/realms/demo$'
+assert_contains "$hp" '^spring.security.oauth2.resourceserver.jwt.audiences=demo$'
+assert_contains "$h/compose.yaml" '^services:'
+assert_contains "$h/compose.yaml" "quay.io/keycloak/keycloak:[0-9]+\.[0-9]+\.[0-9]+'"
+assert_contains "$h/compose.yaml" "'8180:8080'"
+realm="$h/keycloak/demo-realm.json"
+assert_file "$realm"
+jq -e '.realm == "demo" and (.users | length) == 1 and (.clients[0].directAccessGrantsEnabled)' "$realm" >/dev/null ||
+    fail "realm file is not the expected JSON"
+jq -e '[.clients[0].protocolMappers[].config."included.custom.audience"] | index("demo")' "$realm" >/dev/null ||
+    fail "no audience mapper for demo"
+assert_contains "$h/README.md" '^### Authentication$'
+assert_contains "$h/AGENTS.md" '^## Authentication$'
+assert_not_contains "$p/README.md" 'Authentication'
+assert_not_contains "$p/src/main/resources/application.properties" 'oauth2'
+# A second run adds nothing twice.
+bash "$S/apply-assets.sh" --project "$h" --db none --access none --arch clean --cqrs no --modulith no \
+    --security yes >/dev/null || fail "second run failed (h)"
+assert_eq 1 "$(grep -c '^  keycloak:$' "$h/compose.yaml")" "keycloak service once"
+assert_eq 1 "$(grep -c '^spring.security.oauth2.resourceserver.jwt.issuer-uri=' "$hp")" "issuer-uri once"
+# The context starts without Keycloak: the issuer is only contacted for the first real token.
+(cd "$h" && JAVA_HOME="$jdk" ./mvnw -q -B verify > "$T/h.log" 2>&1) ||
+    { fail "security verify failed"; grep -E 'ERROR\]|Caused by' "$T/h.log" | head -5; }
+
 # --- An existing file with different content is not replaced ---
 echo "root = true" > "$q/.editorconfig"
 out=$(bash "$S/apply-assets.sh" --project "$q" "${opts[@]}" --no-checkstyle --no-openwiki --no-ci)

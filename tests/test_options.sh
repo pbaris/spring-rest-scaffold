@@ -20,6 +20,12 @@ assert_eq "$BASE,postgresql,data-jpa,liquibase,testcontainers,docker-compose,pro
 assert_eq "$BASE" "$(deps_for none none no no)" "observability no"
 assert_fails validate_options none none clean no no maybe   # observability not yes/no
 validate_options postgresql jpa clean no no yes || fail "observability rejected"
+# Spring Security: OAuth2 resource server, and Docker Compose for the local Keycloak.
+assert_eq "$BASE,oauth2-resource-server,docker-compose" "$(deps_for none none no no yes)" "security without db"
+assert_eq "$BASE,postgresql,data-jpa,liquibase,testcontainers,docker-compose,prometheus,opentelemetry,oauth2-resource-server" \
+    "$(deps_for postgresql jpa no yes yes)" "security with postgres and observability: docker-compose once"
+assert_fails validate_options none none clean no no no maybe   # security not yes/no
+validate_options none none clean no no no yes || fail "security rejected"
 
 assert_fails validate_options none none clean yes no         # CQRS without a database
 assert_fails validate_options sqlite jpa clean no no         # sqlite not offered

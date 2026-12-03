@@ -4,7 +4,7 @@
 #
 # Usage:
 #   apply-assets.sh --project DIR --db X --access Y --arch Z --cqrs yes|no --modulith yes|no
-#                   [--observability yes|no]
+#                   [--observability yes|no] [--security yes|no]
 #                   [--no-checkstyle] [--no-editorconfig] [--no-openwiki] [--no-ci]
 #
 # Safe to run again: whatever already exists with the same content stays as it is, whatever
@@ -14,7 +14,7 @@ here="$(cd "$(dirname "$0")" && pwd)"
 assets="$here/../assets"
 source "$here/lib/template.sh"
 
-project="" db="" access="" arch="" cqrs="" modulith="" observability=no
+project="" db="" access="" arch="" cqrs="" modulith="" observability=no security=no
 checkstyle=yes editorconfig=yes openwiki=yes ci=yes
 die() { echo "error: $*" >&2; exit 1; }
 
@@ -26,7 +26,7 @@ while (( $# )); do
         --no-ci) ci=no; shift; continue ;;
         --project) project=$2 ;; --db) db=$2 ;; --access) access=$2 ;;
         --arch) arch=$2 ;; --cqrs) cqrs=$2 ;; --modulith) modulith=$2 ;;
-        --observability) observability=$2 ;;
+        --observability) observability=$2 ;; --security) security=$2 ;;
         *) die "unknown option: $1" ;;
     esac
     shift 2 || die "missing value for $1"
@@ -34,6 +34,7 @@ done
 [[ -f "$project/pom.xml" ]] || die "--project must point to a Maven project (no pom.xml in '$project')"
 for v in db access arch cqrs modulith; do [[ -n "${!v}" ]] || die "--$v is required"; done
 [[ $observability == yes || $observability == no ]] || die "--observability must be yes or no"
+[[ $security == yes || $security == no ]] || die "--security must be yes or no"
 
 # install_file SOURCE RELATIVE_DEST: copies only when the file is missing.
 install_file() {
@@ -92,6 +93,7 @@ flags=("arch-$arch")
 [[ $checkstyle == yes ]] && flags+=(checkstyle)
 [[ $openwiki == yes ]] && flags+=(openwiki)
 [[ $observability == yes ]] && flags+=(observability)
+[[ $security == yes ]] && flags+=(security)
 rendered=$(mktemp); trap 'rm -f "$rendered"' EXIT
 render_template "$assets/AGENTS.md.tmpl" "${flags[@]}" > "$rendered"
 install_file "$rendered" AGENTS.md
@@ -168,6 +170,7 @@ fi
 [[ $editorconfig == yes ]] && readme_flags+=(editorconfig)
 [[ $ci == yes ]] && readme_flags+=(ci)
 [[ $observability == yes ]] && readme_flags+=(observability)
+[[ $security == yes ]] && readme_flags+=(security)
 
 readme_tmpl=$(mktemp); readme=$(mktemp); workflow=$(mktemp)
 trap 'rm -f "$rendered" "$readme_tmpl" "$readme" "$workflow"' EXIT
@@ -271,3 +274,29 @@ while IFS= read -r -d '' tc; do
     ' "$tc" > "$tc.tmp" && mv "$tc.tmp" "$tc"
     echo "changed: $(basename "$tc") (no Grafana LGTM container in tests)"
 done < <(find "$project/src/test" -name TestcontainersConfiguration.java -print0 2>/dev/null)
+
+# --- 9. Spring Security: JWT resource server, Keycloak in compose.yaml for local runs ---
+if [[ $security == yes ]]; then
+    artifact=$(pom_value artifactId)
+    issuer="http://localhost:8180/realms/$artifact"
+    props="$project/src/main/resources/application.properties"
+    if ! grep -q '^spring.security.oauth2.resourceserver.jwt.issuer-uri=' "$props" 2>/dev/null; then
+        {
+            printf '\n# JWT bearer tokens. Local issuer: Keycloak from compose.yaml. In other environments set\n'
+            printf '# SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI (and _AUDIENCES).\n'
+            printf 'spring.security.oauth2.resourceserver.jwt.issuer-uri=%s\n' "$issuer"
+            printf 'spring.security.oauth2.resourceserver.jwt.audiences=%s\n' "$artifact"
+        } >> "$props"
+        echo "added: spring.security.oauth2.resourceserver.jwt"
+    fi
+    realm=$(mktemp); trap 'rm -f "$rendered" "$readme_tmpl" "$readme" "$workflow" "$realm"' EXIT
+    fill_placeholders "$assets/keycloak/realm.json.tmpl" "artifact=$artifact" > "$realm"
+    install_file "$realm" "keycloak/$artifact-realm.json"
+    compose="$project/compose.yaml"
+    # Initializr writes "services: {}" when it knows no service to add (e.g. no database).
+    if [[ ! -f "$compose" ]] || grep -qx 'services: {}' "$compose"; then printf 'services:\n' > "$compose"; fi
+    if ! grep -q '^  keycloak:' "$compose"; then
+        cat "$assets/keycloak/compose-service.yaml" >> "$compose"
+        echo "added: keycloak service in compose.yaml"
+    fi
+fi
