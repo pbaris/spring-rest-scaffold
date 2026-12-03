@@ -293,3 +293,7 @@ In detail:
   script) hides 5xx details and, with Spring Security, writes 401/403 as ProblemDetail through the starter's
   `UnauthorizedEntryPoint` and `ApiErrorResponseAccessDeniedHandler`. Step 1 now asks data access and CQRS in
   one question, to make room for an "API" question (OpenAPI, error handling).
+- The starter version is not pinned: `apply-assets.sh` reads the "Spring Boot compatibility" table of the
+  starter's `README.adoc` and takes the newest stable version listed for the project's Spring Boot minor
+  (`scripts/lib/error_handling.sh`, tested offline with a copy of the table). A minor that is not listed yet
+  gets the version of the nearest older one, with a warning; if the table cannot be read, 5.2.0.

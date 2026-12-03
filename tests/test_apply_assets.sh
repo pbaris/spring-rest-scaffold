@@ -145,7 +145,17 @@ assert_contains "$q/src/main/java/com/acme/demo/infrastructure/config/OpenApiCon
 # --- Scenario D: JPA database → changelog and ddl-auto ---
 r="$T/d"
 bash "$S/initializr.sh" --out "$r" --group com.acme --artifact demo --db h2 --access jpa >/dev/null || fail "initializr failed (d)"
-bash "$S/apply-assets.sh" --project "$r" --db h2 --access jpa --arch clean --cqrs no --modulith no >/dev/null || fail "apply-assets failed (d)"
+# The starter version comes from its compatibility table: here a copy with a row for this project's Boot minor.
+r_boot=$(sed -n '/<parent>/,/<\/parent>/s:.*<version>\([0-9]*\.[0-9]*\)\..*</version>.*:\1:p' "$r/pom.xml")
+awk -v minor="$r_boot" '{ print }
+    /^\|error-handling-spring-boot-starter \|Spring Boot/ {
+        print ""; print "|https://github.com/wimdeblauwe/error-handling-spring-boot-starter/releases/tag/9.9.9[9.9.9]"
+        print "|" minor ".x"
+    }' "$REPO_ROOT/tests/fixtures/error-handling-readme.adoc" > "$T/eh-table.adoc"
+ERROR_HANDLING_TABLE_URL="file://$T/eh-table.adoc" bash "$S/apply-assets.sh" --project "$r" --db h2 --access jpa \
+    --arch clean --cqrs no --modulith no > "$T/d.out" || fail "apply-assets failed (d)"
+assert_contains "$r/pom.xml" '^			<version>9\.9\.9</version>$'
+assert_contains "$T/d.out" 'error-handling-spring-boot-starter 9\.9\.9'
 assert_file "$r/src/main/resources/db/changelog/db.changelog-master.xml"
 assert_no_file "$r/src/main/resources/db/changelog/db.changelog-master.yaml"
 assert_contains "$r/src/main/resources/db/changelog/db.changelog-master.xml" '<databaseChangeLog'
@@ -160,8 +170,14 @@ assert_no_file "$r/src/main/resources/application.yaml"
 m="$T/e"
 bash "$S/initializr.sh" --out "$m" --group com.acme --artifact demo --db postgresql --access jpa --modulith yes >/dev/null ||
     fail "initializr failed (e)"
-bash "$S/apply-assets.sh" --project "$m" --db postgresql --access jpa --arch clean --cqrs no --modulith yes >/dev/null ||
+# The table cannot be read: the pinned fallback version, with a warning.
+ERROR_HANDLING_TABLE_URL="file://$T/no-such-table.adoc" \
+bash "$S/apply-assets.sh" --project "$m" --db postgresql --access jpa --arch clean --cqrs no --modulith yes \
+    >/dev/null 2> "$T/e.err" ||
     fail "apply-assets failed (e)"
+assert_contains "$T/e.err" '^warning: .*compatibility table'
+fallback=$(sed -n 's/^ERROR_HANDLING_FALLBACK_VERSION="\(.*\)"$/\1/p' "$SKILL_DIR/scripts/lib/error_handling.sh")
+assert_contains "$m/pom.xml" "^			<version>${fallback//./\\.}</version>$"
 cl="$m/src/main/resources/db/changelog"
 assert_file "$cl/changes/000-modulith-event-publication.xml"
 assert_contains "$cl/changes/000-modulith-event-publication.xml" 'tableName="event_publication"'

@@ -37,8 +37,10 @@ If the user asks for a combination that is not allowed, explain why in one sente
   `README.md` (the chosen options, build/run, API, structure; nothing about AI tooling),
   `docs/security/owasp-checklist.md`, the `owasp-review` project skill, and
   `spring.threads.virtual.enabled=true` (requests run on virtual threads).
-- Error handling: `apply-assets.sh` adds `io.github.wimdeblauwe:error-handling-spring-boot-starter` (pinned
-  version) to `pom.xml` or `build.gradle.kts`, sets `error.handling.*` (ProblemDetail format, 4xx logged at
+- Error handling: `apply-assets.sh` adds `io.github.wimdeblauwe:error-handling-spring-boot-starter` to
+  `pom.xml` or `build.gradle.kts`, in the version that the compatibility table of the starter's README lists for
+  the project's Spring Boot minor (the nearest older minor if it is not listed yet, with a warning; a pinned
+  version if the table cannot be read). It sets `error.handling.*` (ProblemDetail format, 4xx logged at
   DEBUG, 5xx at ERROR with the stack trace) and writes `ErrorHandlingConfig` and its test: 5xx responses get a
   fixed text; with Spring Security it also has the 401/403 handlers that `SecurityConfig` uses (see
   `security.md`). Without it, `spring.mvc.problemdetails.enabled=true` (Spring's own ProblemDetail). The two

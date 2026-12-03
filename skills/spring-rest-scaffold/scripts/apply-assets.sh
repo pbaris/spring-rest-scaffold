@@ -14,11 +14,10 @@ set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 assets="$here/../assets"
 source "$here/lib/template.sh"
+source "$here/lib/error_handling.sh"
 
 project="" db="" access="" arch="" cqrs="" modulith="" observability=no security=no keycloak=no openapi=yes
 error_handling=yes
-# error-handling-spring-boot-starter: not on start.spring.io, so it is added here. 5.2.x is for Spring Boot 4.
-ERROR_HANDLING_VERSION=5.2.0
 checkstyle=yes editorconfig=yes openwiki=yes ci=yes
 die() { echo "error: $*" >&2; exit 1; }
 
@@ -173,6 +172,28 @@ if [[ $build == gradle && $checkstyle == yes ]] && ! grep -q '^checkstyle {' "$g
 fi
 
 # --- 3b. error-handling-spring-boot-starter in the build (once) ---
+# Not on start.spring.io, so it is added here. The version goes with the project's Spring Boot version, from
+# the compatibility table in the starter's README; if the table cannot be read, a pinned version.
+[[ $build == maven ]] && build_path=$pom || build_path=$gradle
+if [[ $error_handling == yes ]] && ! grep -q 'error-handling-spring-boot-starter' "$build_path"; then
+    eh_table=$(mktemp)
+    eh_pick=""
+    if curl -sSfL --max-time 20 "${ERROR_HANDLING_TABLE_URL:-$ERROR_HANDLING_TABLE_URL_DEFAULT}" -o "$eh_table" 2>/dev/null; then
+        eh_pick=$(error_handling_version "$boot" "$eh_table")
+    fi
+    rm -f "$eh_table"
+    ERROR_HANDLING_VERSION=${eh_pick%% *}
+    case $eh_pick in
+        *" exact") eh_note="listed for Spring Boot ${boot%.*}.x" ;;
+        *" nearest")
+            eh_note="Spring Boot ${boot%.*}.x is not in its table yet: the version for the nearest older one"
+            echo "warning: error-handling-spring-boot-starter $ERROR_HANDLING_VERSION: $eh_note; $cmd_verify checks it" >&2 ;;
+        *)
+            ERROR_HANDLING_VERSION=$ERROR_HANDLING_FALLBACK_VERSION
+            eh_note="pinned: the compatibility table could not be read or has no row for Spring Boot $boot"
+            echo "warning: error-handling-spring-boot-starter $ERROR_HANDLING_VERSION: $eh_note" >&2 ;;
+    esac
+fi
 if [[ $error_handling == yes && $build == maven ]] && ! grep -q '<artifactId>error-handling-spring-boot-starter</artifactId>' "$pom"; then
     # Right after the first <dependencies>: the project's own list (dependencyManagement comes later).
     awk -v version="$ERROR_HANDLING_VERSION" '
@@ -187,14 +208,14 @@ if [[ $error_handling == yes && $build == maven ]] && ! grep -q '<artifactId>err
         }
     ' "$pom" > "$pom.tmp" && mv "$pom.tmp" "$pom"
     grep -q 'error-handling-spring-boot-starter' "$pom" || die "could not add error-handling-spring-boot-starter to pom.xml"
-    echo "added: error-handling-spring-boot-starter to pom.xml"
+    echo "added: error-handling-spring-boot-starter $ERROR_HANDLING_VERSION to pom.xml ($eh_note)"
 fi
 if [[ $error_handling == yes && $build == gradle ]] && ! grep -q 'error-handling-spring-boot-starter' "$gradle"; then
     awk -v dep="    implementation(\"io.github.wimdeblauwe:error-handling-spring-boot-starter:$ERROR_HANDLING_VERSION\")" '
         { print } !done && /^dependencies \{$/ { print dep; done = 1 }
     ' "$gradle" > "$gradle.tmp" && mv "$gradle.tmp" "$gradle"
     grep -q 'error-handling-spring-boot-starter' "$gradle" || die "could not add error-handling-spring-boot-starter to build.gradle.kts"
-    echo "added: error-handling-spring-boot-starter to build.gradle.kts"
+    echo "added: error-handling-spring-boot-starter $ERROR_HANDLING_VERSION to build.gradle.kts ($eh_note)"
 fi
 
 # Portable tools only from here on (no grep -P, sed -i): it must run on macOS too.
