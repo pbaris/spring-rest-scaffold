@@ -1,0 +1,34 @@
+### spring-rest-scaffold: team defaults ###
+# Shared on purpose, keep them in git: AGENTS.md, CLAUDE.md, checkstyle.xml, .editorconfig, lombok.config,
+# .vscode/settings.json, .vscode/extensions.json, openwiki/ (docs and their claims), .claude/ and .agents/
+# (shared agent settings and skills), .env.example.
+
+### VS Code: share only the team settings ###
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+
+### Agents: personal settings and scratch work ###
+.claude/settings.local.json
+CLAUDE.local.md
+.superpowers/
+
+### OpenWiki: checkpoint of a running generation ###
+openwiki/.run.json
+
+### Local configuration and secrets ###
+.env
+.env.*
+!.env.example
+application-local.properties
+
+### Logs and temporary files ###
+logs/
+*.log
+*.tmp
+*.swp
+*~
+
+### OS files ###
+.DS_Store
+Thumbs.db

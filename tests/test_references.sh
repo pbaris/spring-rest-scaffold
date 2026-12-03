@@ -31,7 +31,7 @@ for b in "$T"/blocks/*.java; do
     dest="$p/src/$tree/java/${pkg//.//}/$type.java"
     mkdir -p "$(dirname "$dest")"; cp "$b" "$dest"; count=$((count + 1))
 done
-(( count >= 6 )) || fail "expected at least 6 java examples, found $count"
+(( count >= 8 )) || fail "expected at least 8 java examples, found $count"
 
 (cd "$p" && JAVA_HOME="$jdk" ./mvnw -q -B checkstyle:check > "$T/cs.log" 2>&1) ||
     { fail "examples violate checkstyle"; grep -E '^\[(ERROR|WARN)' "$T/cs.log" | head -20; }

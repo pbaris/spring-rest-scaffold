@@ -58,6 +58,20 @@ for f in persistence.md modulith.md; do
 done
 assert_contains "$SKILL_DIR/references/persistence.md" '^```xml'
 
+# Git and Lombok rules are written out, in every render.
+assert_not_contains "$T/min" 'To be defined'
+for x in 'Co-Authored-By' 'under 90 characters' 'application-local.properties' '@RequiredArgsConstructor' \
+    '@NoArgsConstructor\(access = AccessLevel.PRIVATE\)' 'Never use `@Data`' '@EqualsAndHashCode.Include'; do
+    assert_contains "$T/min" "$x"
+done
+# The Lombok reference shows both patterns as checkstyle-checked examples.
+CS="$SKILL_DIR/references/code-style.md"
+assert_contains "$CS" '^@NoArgsConstructor\(access = AccessLevel.PRIVATE\)$'
+assert_contains "$CS" '^public final class SearchLinks \{'
+assert_contains "$CS" '^@EqualsAndHashCode\(onlyExplicitlyIncluded = true\)$'
+assert_not_contains "$CS" 'private [A-Za-z]+\(\) \{\}'
+assert_not_contains "$SKILL_DIR/references/persistence.md" 'protected no-args constructor'
+
 render_template "$TMPL" arch-layered > "$T/layered" || fail "layered render failed"
 assert_contains "$T/layered" 'service/'
 assert_not_contains "$T/layered" 'application/'

@@ -65,7 +65,68 @@ public class NoteController {
 
 ## Lombok
 
+The same rules are in the project's `AGENTS.md`.
+
 - Prefer records for DTOs, commands and queries.
-- Use `@RequiredArgsConstructor` for constructor injection of `final` fields.
+- Spring components use `@RequiredArgsConstructor` with `private final` fields for constructor injection,
+  wherever it fits (see `NoteController` above). Never write that constructor by hand.
 - `lombok.config` copies `@Qualifier` and `@Value` to generated constructors, so they work on fields.
-- Avoid `@Data` on JPA entities (broken `equals`/`hashCode`). Use `@Getter` and a protected no-args constructor.
+- Utility classes: a `final` class with `@NoArgsConstructor(access = AccessLevel.PRIVATE)`, never a
+  hand-written private constructor.
+
+```java
+package com.acme.app.shared;
+
+import lombok.AccessLevel;
+import lombok.NoArgsConstructor;
+
+/** Builds the links used by the search endpoints. */
+@NoArgsConstructor(access = AccessLevel.PRIVATE)
+public final class SearchLinks {
+
+    /**
+     * Returns the search link for a term.
+     *
+     * @param term the search term
+     * @return the relative link
+     */
+    public static String forTerm(String term) {
+        return "/search?q=" + term;
+    }
+}
+```
+
+- Entities (JPA entities and Spring Data JDBC aggregates): never `@Data`. Only `@Getter`, `@Setter` and
+  `@EqualsAndHashCode(onlyExplicitlyIncluded = true)`, with `@EqualsAndHashCode.Include` on the primary key.
+  `@Data` would compare every field and print lazy relations in `toString`.
+
+```java
+package com.acme.app.infrastructure.note;
+
+import java.time.OffsetDateTime;
+import java.util.UUID;
+
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.Setter;
+
+/** JPA entity of a note. */
+@Entity
+@Table(name = "note")
+@Getter
+@Setter
+@EqualsAndHashCode(onlyExplicitlyIncluded = true)
+public class NoteEntity {
+
+    @Id
+    @EqualsAndHashCode.Include
+    private UUID id;
+
+    private String text;
+
+    private OffsetDateTime createdAt;
+}
+```

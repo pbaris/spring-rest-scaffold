@@ -40,6 +40,21 @@ assert_eq 1 "$(grep -c '<artifactId>maven-checkstyle-plugin</artifactId>' "$p/po
 app=$(find "$p/src/main/java" -name '*Application.java')
 assert_eq 1 "$(grep -c 'Entry point of the' "$app")" "javadoc once"
 assert_eq 1 "$(grep -c '^spring.mvc.problemdetails.enabled' "$p/src/main/resources/application.properties")" "problemdetails once"
+assert_eq 1 "$(grep -c '^### spring-rest-scaffold' "$p/.gitignore")" "gitignore block once"
+
+# --- .gitignore for a team: share the rules and docs, keep personal and generated files out ---
+git -C "$p" init -q
+for f in .vscode/settings.json .vscode/extensions.json AGENTS.md CLAUDE.md checkstyle.xml .editorconfig \
+    lombok.config .openwikiignore openwiki/INSTRUCTIONS.md openwiki/overview.md openwiki/.claims/a.json \
+    openwiki/.page-manifest.json openwiki/.last-update.json .claude/settings.json .claude/skills/x/SKILL.md \
+    .agents/skills/x/SKILL.md .env.example src/main/resources/application.properties; do
+    git -C "$p" -c core.excludesFile=/dev/null check-ignore -q "$f" && fail "shared file is ignored: $f"
+done
+for f in target/classes/a.class HELP.md .idea/workspace.xml .vscode/launch.json .claude/settings.local.json \
+    CLAUDE.local.md .superpowers/sdd/x.md openwiki/.run.json .env .env.local \
+    src/main/resources/application-local.properties logs/app.log app.log .DS_Store Thumbs.db; do
+    git -C "$p" -c core.excludesFile=/dev/null check-ignore -q "$f" || fail "local file is not ignored: $f"
+done
 
 # --- Σενάριο Γ: χωρίς checkstyle και openwiki ---
 q="$T/c"

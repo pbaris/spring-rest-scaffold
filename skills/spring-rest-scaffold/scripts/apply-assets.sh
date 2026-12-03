@@ -57,6 +57,18 @@ if [[ $openwiki == yes ]]; then
     install_file "$assets/openwikiignore" .openwikiignore
 fi
 
+# .gitignore for team work. Initializr ignores the whole .vscode/ folder, which would also hide the
+# shared settings; a folder ignored as a whole cannot be re-included, so it becomes .vscode/* here.
+gitignore="$project/.gitignore"
+if ! grep -q '^### spring-rest-scaffold' "$gitignore" 2>/dev/null; then
+    if [[ -f "$gitignore" ]]; then
+        sed 's:^\.vscode/$:.vscode/*:' "$gitignore" > "$gitignore.tmp" && mv "$gitignore.tmp" "$gitignore"
+        echo >> "$gitignore"
+    fi
+    cat "$assets/gitignore" >> "$gitignore"
+    echo "added: team entries to .gitignore"
+fi
+
 # --- 2. AGENTS.md από το template, μόνο με τις ενότητες που ισχύουν ---
 flags=("arch-$arch")
 [[ $db != none ]] && flags+=(db)

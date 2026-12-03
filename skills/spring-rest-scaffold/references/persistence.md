@@ -58,7 +58,8 @@ If validation reports a "wrong column type", fix the mapping (property or `@Jdbc
   `JpaRepository<NoteEntity, UUID>` and an adapter class implementing the domain port. Map entity ↔ domain object
   in the adapter.
 - Layered: the entity lives in `domain/`, the repository in `repository/`.
-- Entities: `@Getter`, protected no-args constructor, no `@Data`, no setters for the id.
+- Entities: `@Getter`, `@Setter`, `@EqualsAndHashCode(onlyExplicitlyIncluded = true)` with
+  `@EqualsAndHashCode.Include` on the id; never `@Data` (example in `code-style.md`).
 - Column names in snake_case (`created_at`) match the Liquibase changeset; `ddl-auto=validate` checks them at startup.
 
 ## JDBC (`--access jdbc`)
