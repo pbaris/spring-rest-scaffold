@@ -56,8 +56,22 @@ root, XML changelogs only, no YAML, generated `README.md` with the example endpo
 about AI tooling, entities with `@Getter`/`@Setter`/`@EqualsAndHashCode` on the id and no `@Data`.
 Nothing in the skill had to change. Initializr picked Spring Modulith `2.2.0-M1` (a milestone) for Boot 4.2.0.
 
+## Clickable questions (2026-12-03)
+
+- **Headless (`claude -p`)**: `AskUserQuestion` is not in the session's tool list, so the skill fell back to
+  one text message with every option and its default, as step 1 says.
+- **Interactive (`claude` in a terminal, answered by the user)**: two `AskUserQuestion` calls, as step 1 says.
+  1. Project (Defaults / Change), Database (`none` first, `postgresql`, `mysql`, `h2`; the rest in the
+     question text), Architecture (`clean` first), Spring Modulith (no first).
+  2. Data access (asked because a database was chosen), CQRS, Project files (multi-select), Versions
+     (Boot 4.2.0 + Java 25 / Change).
+
+  Defaults came first with "(Recommended)". Answers: PostgreSQL, JPA, clean, Modulith, CQRS, OpenWiki left
+  out. Result: `./mvnw verify` BUILD SUCCESS (14 tests, rerun by hand), one commit, no `openwiki/`,
+  `.openwikiignore` or OpenWiki section in `AGENTS.md`, README with the chosen options. `check-env.sh`
+  reported the system Java 21 and the agent went on with JDK 25.
+
 ## Still open
 
 - Oracle, SQL Server, DB2, MariaDB: not tested (large images). They may need similar type settings.
-- The clickable questions of step 1 in an interactive session.
 - A run with OpenCode.
