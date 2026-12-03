@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Εγκαθιστά το skill για όλα τα εργαλεία με symlinks προς αυτό το repo.
-# Έτσι κάθε αλλαγή στο repo ισχύει αμέσως, χωρίς επανεγκατάσταση.
+# Installs the skill for every tool with symlinks to this repo,
+# so every change in the repo applies at once, without reinstalling.
 #
-#   ~/.claude/skills/   → Claude Code (και OpenCode, που διαβάζει κι αυτόν τον φάκελο)
-#   ~/.agents/skills/   → OpenCode, Codex και άλλα εργαλεία που ακολουθούν το κοινό spec
+#   ~/.claude/skills/   → Claude Code (and OpenCode, which reads this folder too)
+#   ~/.agents/skills/   → OpenCode, Codex and other tools that follow the shared spec
 #
-# Χρήση: install.sh [--uninstall] [--target DIR]...
+# Usage: install.sh [--uninstall] [--target DIR]...
 set -euo pipefail
 repo="$(cd "$(dirname "$0")" && pwd)"
 name=spring-rest-scaffold

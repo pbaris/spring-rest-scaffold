@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Ελέγχει το περιβάλλον πριν το scaffold, ώστε να αποτύχουμε νωρίς με καθαρό μήνυμα
-# αντί για ακατανόητο σφάλμα του Maven στο τέλος.
+# Checks the environment before scaffolding, to fail early with a clear message
+# instead of an obscure Maven error at the end.
 #
-# Χρήση: check-env.sh --java 25 [--needs-docker yes|no]
+# Usage: check-env.sh --java 25 [--needs-docker yes|no]
 set -uo pipefail
 java_min=25 needs_docker=no
 while (( $# )); do
@@ -20,7 +20,7 @@ for tool in curl unzip jq git; do
     command -v "$tool" >/dev/null || problem "'$tool' is not installed"
 done
 
-# Το Maven wrapper χρησιμοποιεί το JAVA_HOME αν υπάρχει, αλλιώς το java στο PATH.
+# The Maven wrapper uses JAVA_HOME if set, otherwise java on the PATH.
 java_bin=java
 [[ -n "${JAVA_HOME:-}" ]] && java_bin="$JAVA_HOME/bin/java"
 if ! version=$("$java_bin" -version 2>&1); then

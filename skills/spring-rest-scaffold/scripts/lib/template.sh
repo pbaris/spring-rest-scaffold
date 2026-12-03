@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-# Πολύ απλό templating για markdown: blocks υπό συνθήκη.
+# Very simple templating for markdown: conditional blocks.
 #
 #   <!-- if:db -->
-#   ...κείμενο που μένει μόνο αν δοθεί το flag "db"...
+#   ...text kept only when the "db" flag is given...
 #   <!-- endif:db -->
 #
-# Οι γραμμές-markers αφαιρούνται πάντα. Nested blocks δεν επιτρέπονται,
-# για να μένει το template εύκολο στην ανάγνωση.
+# Marker lines are always removed. Nested blocks are not allowed,
+# so the template stays easy to read.
 
-# render_template TEMPLATE_FILE FLAG... → τυπώνει το αποτέλεσμα
+# render_template TEMPLATE_FILE FLAG... → prints the result
 render_template() {
     local file=$1; shift
     awk -v flags=" $* " '

@@ -1,238 +1,253 @@
 # spring-rest-scaffold — Design
 
-Ημερομηνία: 2026-12-02 · Κατάσταση: προς έγκριση
+Date: 2026-12-02 · Status: approved (later changes in section 8)
 
-## 1. Σκοπός και γιατί
+## 1. Purpose and why
 
-Ένα **Agent Skill** που στήνει νέο **Spring Boot REST API** project με τα προσωπικά standards του χρήστη.
-Ο χρήστης λέει στον agent «νέο REST API project». Ο agent ρωτάει τις επιλογές και παράγει ένα project
-που ξεκινάει πάντα με τα ίδια dependencies, τα ίδια αρχεία ρυθμίσεων και τους ίδιους κανόνες.
+An **Agent Skill** that sets up a new **Spring Boot REST API** project with the user's personal standards.
+The user tells the agent "new REST API project". The agent asks for the options and produces a project that
+always starts with the same dependencies, the same configuration files and the same rules.
 
-Γιατί:
-- Να μη γίνεται κάθε φορά με το χέρι το ίδιο στήσιμο.
-- Οι κανόνες (αρχιτεκτονική, code style, ύφος τεκμηρίωσης και αργότερα commits/Lombok) να **ζουν μέσα στο project**
-  και να ισχύουν για κάθε agent που δουλεύει σε αυτό μετά, όχι μόνο τη στιγμή που στήνεται.
-- Να δουλεύει σε όλα τα εργαλεία: Claude Code, OpenCode και όποιο άλλο υποστηρίζει Agent Skills.
-- Ο χρήστης θέλει να **μάθει** πώς φτιάχνεται ένα skill. Τα αρχεία πρέπει να είναι ευανάγνωστα και να εξηγούν
-  το «γιατί», όχι να είναι «μαγικά».
+Why:
+- So the same setup is not done by hand every time.
+- So the rules (architecture, code style, documentation style and later commits/Lombok) **live inside the
+  project** and apply to every agent that works on it afterwards, not only at setup time.
+- So it works in every tool: Claude Code, OpenCode and any other tool that supports Agent Skills.
+- The user wants to **learn** how a skill is built. The files must be readable and explain the "why", not be
+  "magic".
 
-## 2. Στόχοι / Μη-στόχοι / Αντι-στόχοι
+## 2. Goals / Non-goals / Anti-goals
 
-**Στόχοι**
-- Ένα skill, γραμμένο μία φορά, που εγκαθίσταται global για όλα τα εργαλεία.
-- Defaults: **Spring Boot 4** (τελευταία σταθερή 4.x) και **Java 25**. Οι ρυθμίσεις του Spring γράφονται σε
-  **`application.properties`**, όχι σε YAML.
-- Πάντα μέσα: `web`, `actuator`, `validation`, `springdoc` (Swagger UI), `lombok` + `lombok.config`, `AGENTS.md`.
-- Οι κανόνες ισχύουν **σε όλη τη ζωή του project και μέσα στο IDE**, όχι μόνο στο setup. Όλα τα αρχεία κανόνων
-  (`.editorconfig`, `checkstyle.xml`, `lombok.config`, `AGENTS.md`) μπαίνουν στο **root του project**, εκεί όπου
-  τα βρίσκουν μόνα τους το IntelliJ, το VS Code, το Maven και οι agents.
-- Επιλογές:
-  - **βάση δεδομένων**: καμία (default) ή μία από αυτές που προσφέρει το Spring Initializr
-  - **πρόσβαση στη βάση**: JPA ή JDBC (μόνο αν υπάρχει βάση). Το **Liquibase** μπαίνει αυτόματα.
-  - **Spring Modulith**: ναι/όχι
-  - **αρχιτεκτονική**: layered ή Clean Architecture (domain / application / infrastructure)
-  - **CQRS**: ναι/όχι, ανά project (μόνο αν υπάρχει βάση)
-  - **προαιρετικά αρχεία**: `.editorconfig`, `checkstyle.xml`, OpenWiki
-- Ο κώδικας που παράγεται, και αυτός που θα γράφεται αργότερα, ακολουθεί το `checkstyle.xml` και το `.editorconfig`
-  του χρήστη.
-- OpenWiki ρυθμισμένο ώστε η τεκμηρίωση να γράφεται σε caveman ύφος.
+**Goals**
+- One skill, written once, installed globally for every tool.
+- Defaults: **Spring Boot 4** (latest stable 4.x) and **Java 25**. Spring configuration is written in
+  **`application.properties`**, not YAML.
+- Always included: `web`, `actuator`, `validation`, `springdoc` (Swagger UI), `lombok` + `lombok.config`, `AGENTS.md`.
+- The rules apply **for the whole life of the project and inside the IDE**, not only at setup. All rule files
+  (`.editorconfig`, `checkstyle.xml`, `lombok.config`, `AGENTS.md`) go in the **project root**, where IntelliJ,
+  VS Code, Maven and agents find them on their own.
+- Options:
+  - **database**: none (default) or one of those Spring Initializr offers
+  - **data access**: JPA or JDBC (only with a database). **Liquibase** is added automatically.
+  - **Spring Modulith**: yes/no
+  - **architecture**: layered or Clean Architecture (domain / application / infrastructure)
+  - **CQRS**: yes/no, per project (only with a database)
+  - **optional files**: `.editorconfig`, `checkstyle.xml`, OpenWiki
+- The generated code, and the code written later, follows the user's `checkstyle.xml` and `.editorconfig`.
+- OpenWiki set up so that documentation is written in caveman style.
 
-**Μη-στόχοι (v1)**
-- Μόνο Maven. Gradle ίσως αργότερα.
-- Δεν προσθέτει features σε υπάρχον project. Μόνο στήσιμο νέου.
-- Δεν παράγει business κώδικα πέρα από ένα ελάχιστο παράδειγμα που δείχνει τη δομή.
-- Δεν γράφουμε δικό μας Initializr. Η βάση έρχεται από το start.spring.io.
-- Κανόνες για git commits και για τη χρήση του Lombok: **επόμενη φάση**. Στο `AGENTS.md` μένει έτοιμη, κενή ενότητα.
+**Non-goals (v1)**
+- Maven only. Maybe Gradle later.
+- It does not add features to an existing project. It only sets up new ones.
+- It does not produce business code beyond a minimal example that shows the structure.
+- We do not write our own Initializr. The base comes from start.spring.io.
+- Rules for git commits and for Lombok usage: **next phase**. `AGENTS.md` keeps an empty section ready.
 
-**Αντι-στόχοι (αποτυχία ακόμα κι αν «δουλεύει»)**
-- Το νέο project να μη χτίζει ή να μην περνάει με την πρώτη το `./mvnw verify` (μαζί με το checkstyle).
-- Οι κανόνες να υπάρχουν μόνο στο skill και να χάνονται μετά το στήσιμο.
-- Το IDE να μορφοποιεί τον κώδικα διαφορετικά από ό,τι ελέγχει το checkstyle στο build.
-- Να εξαρτάται από feature συγκεκριμένου εργαλείου και να σπάει σε OpenCode.
-- Το caveman ύφος να απαιτεί να είναι εγκατεστημένο το caveman skill.
-- Επιτρεπτοί συνδυασμοί που δεν δένουν: CQRS χωρίς βάση, ή Modulith με layered στο πάνω επίπεδο.
+**Anti-goals (failure even if it "works")**
+- The new project does not build or does not pass `./mvnw verify` (checkstyle included) on the first try.
+- The rules exist only in the skill and are lost after setup.
+- The IDE formats code differently from what checkstyle checks in the build.
+- It depends on a feature of one tool and breaks in OpenCode.
+- The caveman style requires the caveman skill to be installed.
+- Allowed combinations that do not fit: CQRS without a database, or Modulith with layered at the top level.
 
-## 3. Περιορισμοί (από έρευνα)
+## 3. Constraints (from research)
 
-- **Agent Skills spec** (agentskills.io): φάκελος `<name>/SKILL.md`. Υποχρεωτικά: `name` (πεζά/ψηφία/παύλες,
-  ίδιο με τον φάκελο) και `description` (≤1024 χαρακτήρες, τι κάνει και πότε χρησιμοποιείται). Προαιρετικοί υποφάκελοι
-  `scripts/`, `references/`, `assets/`. Το `SKILL.md` μένει κάτω από 500 γραμμές και οι αναφορές του είναι ένα επίπεδο βάθος.
-- **Φορητότητα**: στο frontmatter μόνο `name`, `description`, `license`, `compatibility`, `metadata`.
-- **Φάκελοι εγκατάστασης**: Claude Code `~/.claude/skills/` (επιβεβαιωμένο). OpenCode `~/.config/opencode/skills/`
-  και επίσης `~/.claude/skills/` και `~/.agents/skills/` (επιβεβαιωμένο). Codex `~/.agents/skills/` (**ανεπιβεβαίωτο**, ελέγχεται στην υλοποίηση).
-- **OpenWiki**: CLI σε Node 22+. Οδηγίες ύφους στο `openwiki/INSTRUCTIONS.md`, που δεν ξαναγράφεται. Προαιρετικά
-  `.openwikiignore`. Στο `AGENTS.md` πειράζει μόνο το block ανάμεσα σε `<!-- OPENWIKI:START/END -->`.
-  Ενημερώνει το `CLAUDE.md` μόνο αν υπάρχει ήδη. Το `--init` θέλει API key ή integration με agent.
-- **Spring Initializr**: `https://start.spring.io/starter.zip` με `type=maven-project, language, bootVersion,
-  javaVersion, groupId, artifactId, name, packageName, dependencies`. Οι διαθέσιμες βάσεις, τα IDs των dependencies,
-  οι εκδόσεις Boot και Java διαβάζονται **δυναμικά** από το `https://start.spring.io/metadata/client`.
-  Έτσι οι επιλογές είναι πάντα ίδιες με του Initializr. Αν δοθεί `testcontainers` μαζί με driver βάσης, το Initializr
-  παράγει μόνο του `TestcontainersConfiguration` με `@ServiceConnection`.
-- **checkstyle.xml του χρήστη**: βασίζεται στο Google style αλλά με εσοχή 4, γραμμή 160, σειρά imports
-  STATIC → JAVA → THIRD_PARTY. Απαιτεί **Javadoc σε κάθε public/protected τύπο** (`MissingJavadocType`), ενώ
-  `SummaryJavadoc` και `JavadocParagraph` ελέγχουν και τη μορφή του. Χρησιμοποιεί πρόσφατα modules (`AvoidModuleImport`,
-  `COMPACT_COMPILATION_UNIT`, `JavadocMissingLeadingAsterisk`), οπότε χρειάζεται πρόσφατη έκδοση Checkstyle.
-  Ο κώδικας του Initializr (π.χ. η κλάση `*Application`, το test) **δεν** περνάει όπως είναι και πρέπει να διορθωθεί.
+- **Agent Skills spec** (agentskills.io): folder `<name>/SKILL.md`. Required: `name` (lowercase/digits/hyphens,
+  same as the folder) and `description` (≤1024 characters, what it does and when to use it). Optional
+  sub-folders `scripts/`, `references/`, `assets/`. `SKILL.md` stays under 500 lines and its references are one
+  level deep.
+- **Portability**: only `name`, `description`, `license`, `compatibility`, `metadata` in the frontmatter.
+- **Install folders**: Claude Code `~/.claude/skills/` (confirmed). OpenCode `~/.config/opencode/skills/` and
+  also `~/.claude/skills/` and `~/.agents/skills/` (confirmed). Codex `~/.agents/skills/` (**unconfirmed**,
+  checked during implementation).
+- **OpenWiki**: CLI on Node 22+. Style instructions in `openwiki/INSTRUCTIONS.md`, which is not rewritten.
+  Optional `.openwikiignore`. In `AGENTS.md` it touches only the block between `<!-- OPENWIKI:START/END -->`.
+  It updates `CLAUDE.md` only if it already exists. `--init` needs an API key or an agent integration.
+- **Spring Initializr**: `https://start.spring.io/starter.zip` with `type=maven-project, language, bootVersion,
+  javaVersion, groupId, artifactId, name, packageName, dependencies`. The available databases, dependency IDs,
+  Boot and Java versions are read **dynamically** from `https://start.spring.io/metadata/client`, so the options
+  always match the Initializr's. When `testcontainers` is given with a database driver, Initializr generates
+  `TestcontainersConfiguration` with `@ServiceConnection` on its own.
+- **The user's checkstyle.xml**: based on Google style but with indent 4, line length 160, import order
+  STATIC → JAVA → THIRD_PARTY. It requires **Javadoc on every public/protected type** (`MissingJavadocType`), and
+  `SummaryJavadoc` and `JavadocParagraph` check its format too. It uses recent modules (`AvoidModuleImport`,
+  `COMPACT_COMPILATION_UNIT`, `JavadocMissingLeadingAsterisk`), so it needs a recent Checkstyle version.
+  The Initializr code (e.g. the `*Application` class, the test) does **not** pass as is and must be fixed.
 
-## 4. Προσεγγίσεις
+## 4. Approaches
 
-| | Προσέγγιση | Υπέρ | Κατά |
+| | Approach | Pros | Cons |
 |---|---|---|---|
-| A | Μόνο οδηγίες: ο agent γράφει τα πάντα | ευέλικτο, γρήγορο να ξεκινήσει | κάθε φορά βγαίνει διαφορετικό, μπορεί να ξεχάσει πράγματα |
-| **B** | **Υβριδικό: Initializr για τη βάση, αυτούσια αρχεία από `assets/`, ο agent γράφει μόνο τη δομή με οδηγό τα `references/`** | σταθερό όπου μετράει, ευέλικτο όπου χρειάζεται, διδακτικό | θέλει δίκτυο για το start.spring.io |
-| C | Script-generator που τα κάνει όλα | απόλυτα ντετερμινιστικό | κάθε επιλογή είναι κώδικας, ουσιαστικά δικός μας Initializr |
+| A | Instructions only: the agent writes everything | flexible, quick to start | different every time, it can forget things |
+| **B** | **Hybrid: Initializr for the base, files from `assets/` as they are, the agent writes only the structure, guided by `references/`** | stable where it matters, flexible where needed, educational | needs network access to start.spring.io |
+| C | A script generator that does everything | fully deterministic | every option is code, effectively our own Initializr |
 
-**Ο χρήστης επέλεξε το B.**
+**The user chose B.**
 
-## 5. Ο σχεδιασμός
+## 5. The design
 
-### 5.1 Δομή του repo
+### 5.1 Repo structure
 
 ```
 spring-rest-scaffold/                     ← git repo
-├── README.md                             ← τι είναι, εγκατάσταση, πώς δουλεύει (διδακτικό)
-├── install.sh                            ← symlinks του skill στους φακέλους των εργαλείων
-├── docs/specs/                           ← αυτό το έγγραφο
+├── README.md                             ← what it is, installation, how it works (educational)
+├── install.sh                            ← symlinks the skill into the tools' folders
+├── docs/specs/                           ← this document
 └── skills/
-    └── spring-rest-scaffold/             ← το skill (όνομα = φάκελος)
-        ├── SKILL.md                      ← ροή: ερωτήσεις → Initializr → assets → δομή → έλεγχος → git
-        ├── references/                   ← ο agent τα διαβάζει μόνο αν ισχύουν
-        │   ├── options.md                ← επιλογές, defaults, κανόνες συνδυασμών, επιλογή → dependency IDs
-        │   ├── code-style.md             ← πώς γράφεται κώδικας που περνάει το checkstyle (Javadoc, imports, …)
+    └── spring-rest-scaffold/             ← the skill (name = folder)
+        ├── SKILL.md                      ← flow: questions → Initializr → assets → structure → check → git
+        ├── references/                   ← the agent reads them only when they apply
+        │   ├── options.md                ← options, defaults, combination rules, option → dependency IDs
+        │   ├── code-style.md             ← how to write code that passes checkstyle (Javadoc, imports, …)
         │   ├── persistence.md            ← JPA/JDBC, Liquibase, Testcontainers
         │   ├── architecture-layered.md
         │   ├── architecture-clean.md     ← domain / application / infrastructure (+ web)
         │   ├── modulith.md
         │   └── cqrs.md
         ├── scripts/
-        │   └── initializr.sh             ← κατεβάζει και αποσυμπιέζει από start.spring.io
-        └── assets/                       ← αντιγράφονται αυτούσια ή σχεδόν
-            ├── editorconfig              ← το αρχείο του χρήστη, αυτούσιο → .editorconfig στο root
-            ├── checkstyle.xml            ← το αρχείο του χρήστη, αυτούσιο → root
-            ├── lombok.config             ← το αρχείο του χρήστη, αυτούσιο (πάντα μέσα) → root
+        │   └── initializr.sh             ← downloads and unzips from start.spring.io
+        └── assets/                       ← copied as they are, or nearly
+            ├── editorconfig              ← the user's file, as is → .editorconfig in the root
+            ├── checkstyle.xml            ← the user's file, as is → root
+            ├── lombok.config             ← the user's file, as is (always included) → root
             ├── vscode/                   ← settings.json, extensions.json → .vscode/
             ├── AGENTS.md.tmpl
-            ├── openwiki/INSTRUCTIONS.md  ← caveman ύφος, γραμμένο ρητά
+            ├── openwiki/INSTRUCTIONS.md  ← caveman style, written out
             └── openwikiignore
 ```
 
-Το repo και το skill έχουν το ίδιο όνομα. Το skill είναι στο `skills/` ώστε το repo να γίνει αργότερα και Claude Code plugin
-χωρίς αλλαγή δομής.
+The repo and the skill have the same name. The skill is in `skills/` so the repo can later become a Claude Code
+plugin too, without changing the structure.
 
-### 5.2 Εγκατάσταση (`install.sh`)
+### 5.2 Installation (`install.sh`)
 
-Δημιουργεί symlinks του `skills/spring-rest-scaffold` στα `~/.claude/skills/` και `~/.agents/skills/`.
-Αυτό καλύπτει Claude Code, OpenCode και, αν επιβεβαιωθεί, Codex. Κάθε αλλαγή στο repo ισχύει αμέσως.
-Είναι idempotent, έχει `--uninstall` και δεν πειράζει ποτέ κάτι που δεν είναι δικό του symlink.
+It creates symlinks of `skills/spring-rest-scaffold` in `~/.claude/skills/` and `~/.agents/skills/`.
+That covers Claude Code, OpenCode and, if confirmed, Codex. Every change in the repo applies at once.
+It is idempotent, has `--uninstall` and never touches anything that is not its own symlink.
 
-### 5.3 Επιλογές και συνδυασμοί
+### 5.3 Options and combinations
 
-| Επιλογή | Τιμές | Default | Κανόνας |
+| Option | Values | Default | Rule |
 |---|---|---|---|
-| groupId / artifactId / name / package | ελεύθερα | από το όνομα | |
-| Boot version | από metadata | τελευταία σταθερή **4.x** | |
-| Java version | από metadata | **25** | |
-| Βάση | `none` + όσες βάσεις έχει το Initializr | `none` | |
-| Πρόσβαση | `jpa` / `jdbc` | `jpa` | μόνο αν βάση ≠ none |
-| Modulith | ναι/όχι | όχι | |
-| Αρχιτεκτονική | `layered` / `clean` | `clean` | με Modulith: εφαρμόζεται **μέσα σε κάθε module** |
-| CQRS | ναι/όχι | όχι | **απαγορεύεται** αν βάση = none |
-| editorconfig / checkstyle / openwiki | ναι/όχι | όλα ναι | |
+| groupId / artifactId / name / package | free | from the name | |
+| Boot version | from metadata | latest stable **4.x** | |
+| Java version | from metadata | **25** | |
+| Database | `none` + the databases Initializr has | `none` | |
+| Access | `jpa` / `jdbc` | `jpa` | only if database ≠ none |
+| Modulith | yes/no | no | |
+| Architecture | `layered` / `clean` | `clean` | with Modulith: applied **inside each module** |
+| CQRS | yes/no | no | **not allowed** if database = none |
+| editorconfig / checkstyle / openwiki | yes/no | all yes | |
 
-Αν ο χρήστης ζητήσει μη επιτρεπτό συνδυασμό, ο agent εξηγεί γιατί δεν γίνεται και ρωτάει ξανά.
+If the user asks for a combination that is not allowed, the agent explains why and asks again.
 
-### 5.4 Αρχιτεκτονικές
+### 5.4 Architectures
 
-**Layered**: `web` (controllers, DTOs) → `service` → `repository` (αν υπάρχει βάση), συν `config`.
+**Layered**: `web` (controllers, DTOs) → `service` → `repository` (with a database), plus `config`.
 
-**Clean Architecture**: μία Maven μονάδα με πακέτα (όχι multi-module):
-- `domain`: entities, value objects, domain events, interfaces repositories. Δεν εξαρτάται από τίποτα.
-- `application`: use cases ανά feature. Με CQRS χωρίζεται σε `command/` και `query/` handlers.
-  Εξαρτάται μόνο από το `domain`.
-- `infrastructure`: υλοποιήσεις repositories (JPA/JDBC), εξωτερικά συστήματα, config.
-- `web`: REST controllers, request/response DTOs, χειρισμός σφαλμάτων (ProblemDetail). Καλεί το `application`.
+**Clean Architecture**: one Maven module with packages (not multi-module):
+- `domain`: entities, value objects, domain events, repository interfaces. Depends on nothing.
+- `application`: use cases per feature. With CQRS it is split into `command/` and `query/` handlers.
+  Depends only on `domain`.
+- `infrastructure`: repository implementations (JPA/JDBC), external systems, config.
+- `web`: REST controllers, request/response DTOs, error handling (ProblemDetail). Calls `application`.
 
-Πηγή έμπνευσης είναι τα .NET παραδείγματα του χρήστη (ardalis/CleanArchitecture, amantinband/clean-architecture):
-οργάνωση ανά feature μέσα στο `application`, ξεχωριστό API layer. Δεν αντιγράφονται .NET μοτίβα (π.χ. MediatR).
-Οι handlers είναι απλά Spring beans.
+The inspiration is the user's .NET examples (ardalis/CleanArchitecture, amantinband/clean-architecture):
+organisation per feature inside `application`, a separate API layer. .NET patterns (e.g. MediatR) are not
+copied. Handlers are plain Spring beans.
 
-**Modulith**: ένα top-level πακέτο ανά module (π.χ. `com.acme.app.orders`). Μέσα σε κάθε module εφαρμόζεται
-η επιλεγμένη αρχιτεκτονική. Ένα `ModularityTests` (`ApplicationModules.of(...).verify()`) ελέγχει τα όρια των modules.
+**Modulith**: one top-level package per module (e.g. `com.acme.app.orders`). The chosen architecture is applied
+inside each module. A `ModularityTests` (`ApplicationModules.of(...).verify()`) checks the module boundaries.
 
-**CQRS**: ξεχωριστά command και query handlers στο ίδιο datasource. Χωριστά read models: όχι στην v1.
+**CQRS**: separate command and query handlers on the same datasource. Separate read models: not in v1.
 
-### 5.5 Ροή του skill (SKILL.md)
+### 5.5 Skill flow (SKILL.md)
 
-1. **Ερωτήσεις**: όλες μαζί, με τα defaults συμπληρωμένα, ώστε ο χρήστης να απαντήσει «ok» ή να αλλάξει ό,τι θέλει.
-   Οι λίστες με βάσεις και εκδόσεις έρχονται από το metadata του Initializr.
-2. **Βάση**: το `scripts/initializr.sh` καλεί το start.spring.io με τα dependencies από το `options.md`.
-   Πάντα: `web, actuator, validation, lombok`. Με βάση: driver, `data-jpa|data-jdbc`, `liquibase`, `testcontainers`.
-   Με Modulith: `modulith`. Το springdoc υπάρχει στον Initializr ως `springdoc-openapi` και μπαίνει πάντα.
-   Τα `testcontainers` μπαίνουν μόνο για βάσεις που τρέχουν σε container. Οι embedded βάσεις (`h2`, `hsql`, `derby`)
-   δεν τα χρειάζονται. Η `sqlite` δεν προσφέρεται, γιατί δεν υποστηρίζεται καλά από Hibernate και Liquibase.
-3. **Assets**: αντιγραφή των επιλεγμένων αρχείων **στο root του project**. Το `lombok.config` μπαίνει πάντα.
-   Αν επιλεγεί checkstyle, προστίθεται `maven-checkstyle-plugin` στη φάση `validate`, με
-   `configLocation=${project.basedir}/checkstyle.xml` και `failOnViolation=true`, ώστε οι παραβάσεις να σπάνε το build.
-   Το IDE και το Maven διαβάζουν **το ίδιο αρχείο**, οπότε δεν υπάρχει δεύτερο αντίγραφο που να ξεφεύγει.
-4. **Δομή**: ο agent διαβάζει μόνο τα references που ισχύουν. Δημιουργεί τα πακέτα και ένα ελάχιστο παράδειγμα:
-   ένα feature με endpoint, use case και, αν υπάρχει βάση, entity, repository και Liquibase changeset.
-   Όλο το παράδειγμα συνοδεύεται από tests.
-5. **Persistence**: `db/changelog/db.changelog-master.yaml` και, στο `application.properties`,
-   `spring.jpa.hibernate.ddl-auto=validate`. Όλες οι ρυθμίσεις του Spring (datasource, actuator, springdoc)
-   γράφονται στο `application.properties`. Το YAML αφορά μόνο το changelog του Liquibase, που δεν είναι ρύθμιση του Spring.
-   Τα tests τρέχουν με **Testcontainers** (πραγματική βάση σε Docker). Αν δεν υπάρχει Docker, ο agent το λέει
-   καθαρά και δεν το παρουσιάζει σαν επιτυχία.
-6. **Διόρθωση για checkstyle**: Javadoc και format στον κώδικα που έφτιαξε ο Initializr.
-7. **Έλεγχος**: `./mvnw verify` πρέπει να περάσει. Ο agent δεν δηλώνει ότι τελείωσε πριν περάσει.
-8. **git**: `git init` και ένα αρχικό commit.
-9. **OpenWiki**: μπαίνουν τα `openwiki/INSTRUCTIONS.md` και `.openwikiignore`. Το `openwiki --init` δεν τρέχει
-   αυτόματα. Ο agent λέει στον χρήστη την εντολή.
+1. **Questions**: all together, with the defaults filled in, so the user can answer "ok" or change what they
+   want. The lists of databases and versions come from the Initializr metadata.
+2. **Base**: `scripts/initializr.sh` calls start.spring.io with the dependencies from `options.md`.
+   Always: `web, actuator, validation, lombok`. With a database: driver, `data-jpa|data-jdbc`, `liquibase`,
+   `testcontainers`. With Modulith: `modulith`. springdoc exists in Initializr as `springdoc-openapi` and is
+   always included. `testcontainers` is added only for databases that run in a container. Embedded databases
+   (`h2`, `hsql`, `derby`) do not need it. `sqlite` is not offered, because Hibernate and Liquibase do not
+   support it well.
+3. **Assets**: copy the chosen files **to the project root**. `lombok.config` is always included.
+   With checkstyle, `maven-checkstyle-plugin` is added in the `validate` phase, with
+   `configLocation=${project.basedir}/checkstyle.xml` and `failOnViolation=true`, so violations break the build.
+   The IDE and Maven read **the same file**, so there is no second copy that can drift.
+4. **Structure**: the agent reads only the references that apply. It creates the packages and a minimal
+   example: one feature with an endpoint, a use case and, with a database, an entity, a repository and a
+   Liquibase changeset. The whole example comes with tests.
+5. **Persistence**: `db/changelog/db.changelog-master.yaml` and, in `application.properties`,
+   `spring.jpa.hibernate.ddl-auto=validate`. All Spring configuration (datasource, actuator, springdoc) is
+   written in `application.properties`. YAML is only for the Liquibase changelog, which is not Spring
+   configuration. Tests run with **Testcontainers** (a real database in Docker). Without Docker the agent says
+   so plainly and does not present it as success.
+6. **Fixes for checkstyle**: Javadoc and format in the code Initializr generated.
+7. **Check**: `./mvnw verify` must pass. The agent does not say it is done before it passes.
+8. **git**: `git init` and an initial commit.
+9. **OpenWiki**: `openwiki/INSTRUCTIONS.md` and `.openwikiignore` are added. `openwiki --init` is not run
+   automatically. The agent tells the user the command.
 
-### 5.6 Κανόνες που μένουν στο project
+### 5.6 Rules that stay in the project
 
-Όλα στο **root του project**, ώστε να ισχύουν για ανθρώπους, IDE, build και agents:
+All in the **project root**, so they apply to people, the IDE, the build and agents:
 
-| Αρχείο | Ποιος το διαβάζει |
+| File | Read by |
 |---|---|
-| `.editorconfig` | IntelliJ (εγγενώς, μαζί με τις ρυθμίσεις `ij_*`), VS Code (με το extension EditorConfig), οι περισσότεροι editors |
-| `checkstyle.xml` | Maven (`verify`), IntelliJ (plugin CheckStyle-IDEA), VS Code (extension «Checkstyle for Java») |
-| `lombok.config` | ο compiler του Lombok, σε κάθε IDE και στο Maven |
-| `AGENTS.md` / `CLAUDE.md` | οι agents |
-| `.vscode/settings.json`, `.vscode/extensions.json` | VS Code: δείχνει στο `checkstyle.xml` του root και προτείνει τα extensions |
+| `.editorconfig` | IntelliJ (built in, with the `ij_*` settings), VS Code (with the EditorConfig extension), most editors |
+| `checkstyle.xml` | Maven (`verify`), IntelliJ (CheckStyle-IDEA plugin), VS Code ("Checkstyle for Java" extension) |
+| `lombok.config` | the Lombok compiler, in every IDE and in Maven |
+| `AGENTS.md` / `CLAUDE.md` | agents |
+| `.vscode/settings.json`, `.vscode/extensions.json` | VS Code: points to the root `checkstyle.xml` and recommends the extensions |
 
-Για το IntelliJ δεν μπαίνει τίποτα στο `.idea/`, γιατί είναι συνήθως στο `.gitignore`. Το README του project
-λέει σε μία γραμμή να εγκατασταθεί το CheckStyle-IDEA και να δείξει στο `checkstyle.xml` του root.
+Nothing goes in `.idea/` for IntelliJ, because it is usually in `.gitignore`. The project README says in one
+line to install CheckStyle-IDEA and point it to the root `checkstyle.xml`.
 
-Αναλυτικά:
+In detail:
 
-- `AGENTS.md` με τις ενότητες:
-  - αρχιτεκτονική και πώς προσθέτεις νέο feature/module
-  - code style: τήρηση checkstyle και editorconfig, σύνοψη των κανόνων που «πιάνουν» συχνότερα (Javadoc, σειρά imports)
-  - βάση: αλλαγές σχήματος μόνο με Liquibase changeset
-  - ύφος τεκμηρίωσης (caveman)
-  - `## Git commits` και `## Lombok`: κενές, για την επόμενη φάση
-  
-  Χτίζεται από template και κρατάει μόνο τις ενότητες που ισχύουν.
-- `CLAUDE.md`: μόνο η γραμμή `@AGENTS.md`. Μπαίνει πριν από το OpenWiki.
-- `openwiki/INSTRUCTIONS.md`: caveman ύφος γραμμένο ρητά (σύντομες προτάσεις, χωρίς γέμισμα, λίστες,
-  ο τεχνικός όρος αυτούσιος).
+- `AGENTS.md` with the sections:
+  - architecture and how to add a new feature/module
+  - code style: follow checkstyle and editorconfig, a summary of the rules that "catch" most often (Javadoc,
+    import order)
+  - database: schema changes only through a Liquibase changeset
+  - documentation style (caveman)
+  - `## Git commits` and `## Lombok`: empty, for the next phase
 
-## 6. Αποφάσεις του builder (για έλεγχο από τον χρήστη)
+  It is built from a template and keeps only the sections that apply.
+- `CLAUDE.md`: only the line `@AGENTS.md`. It is added before OpenWiki.
+- `openwiki/INSTRUCTIONS.md`: caveman style written out (short sentences, no filler, lists, technical terms
+  kept as they are).
 
-- Default αρχιτεκτονική είναι η `clean`. Το REST layer λέγεται `web` και είναι 4ο πακέτο δίπλα στα domain/application/infrastructure.
-- Clean Architecture σε ένα Maven module με πακέτα, όχι multi-module.
-- Το checkstyle σπάει το build (`failOnViolation`) όταν επιλέγεται.
-- Testcontainers για τα tests όταν υπάρχει βάση (θέλει Docker).
-- CQRS χωρίς ξεχωριστά read models στην v1.
-- Το `openwiki --init` δεν τρέχει αυτόματα.
-- Για το VS Code μπαίνουν `.vscode/settings.json` και `extensions.json`. Για το IntelliJ υπάρχει μόνο οδηγία στο README, όχι αρχεία στο `.idea/`.
-- Το changelog του Liquibase μένει σε YAML. Ο κανόνας «properties, όχι YAML» αφορά μόνο τις ρυθμίσεις του Spring.
-- Το springdoc έρχεται από τον Initializr (`springdoc-openapi`), οπότε η έκδοσή του είναι πάντα συμβατή με το Boot.
+## 6. Decisions by the builder (for the user to review)
 
-## 7. Αφήνονται στον builder
+- The default architecture is `clean`. The REST layer is called `web` and is a 4th package next to
+  domain/application/infrastructure.
+- Clean Architecture in one Maven module with packages, not multi-module.
+- Checkstyle breaks the build (`failOnViolation`) when chosen.
+- Testcontainers for tests when there is a database (needs Docker).
+- CQRS without separate read models in v1.
+- `openwiki --init` is not run automatically.
+- For VS Code, `.vscode/settings.json` and `extensions.json` are added. For IntelliJ there is only an
+  instruction in the README, no files in `.idea/`.
+- The Liquibase changelog stays in YAML. The "properties, not YAML" rule is only about Spring configuration.
+- springdoc comes from Initializr (`springdoc-openapi`), so its version always matches Boot.
 
-- Η ακριβής διατύπωση του SKILL.md και των references.
-- Το περιεχόμενο του παραδείγματος, αρκεί να είναι ελάχιστο, να περνάει checkstyle και tests.
-- Οι εκδόσεις του Checkstyle και του springdoc, αρκεί να υποστηρίζουν τα modules του `checkstyle.xml` και την έκδοση του Boot.
-- bash ή απευθείας `curl` + `unzip` στο `initializr.sh`.
-- Ο τρόπος επαλήθευσης του skill: δοκιμαστικά projects σε βασικούς συνδυασμούς.
+## 7. Left to the builder
+
+- The exact wording of SKILL.md and the references.
+- The content of the example, as long as it is minimal and passes checkstyle and the tests.
+- The Checkstyle and springdoc versions, as long as they support the `checkstyle.xml` modules and the Boot
+  version.
+- bash or plain `curl` + `unzip` in `initializr.sh`.
+- How the skill is verified: test projects in the main combinations.
+
+## 8. Later changes
+
+- Step 1 asks the options as clickable questions (the harness's structured question tool), with a text
+  fallback. name and package are asked too, with computed defaults.
+- Liquibase changelogs are XML, not YAML; `spring.liquibase.change-log` points Boot to the XML master.
+- `AGENTS.md` now holds the Git commit and Lombok rules.
+- Generated projects get team entries in `.gitignore`; the shared `.vscode/` settings are no longer ignored.
+- All plugin documentation is in English.

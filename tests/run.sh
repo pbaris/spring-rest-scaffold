@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Τρέχει όλα τα tests/test_*.sh. Με --offline παραλείπει όσα έχουν "# requires: network".
+# Runs every tests/test_*.sh. With --offline it skips the ones marked "# requires: network".
 set -u
 cd "$(dirname "$0")"
 offline=0

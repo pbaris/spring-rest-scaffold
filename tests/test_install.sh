@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# install.sh: symlinks στους φακέλους skills των εργαλείων, σε ψεύτικο HOME (offline).
+# install.sh: symlinks in each tool's skills folder, with a fake HOME (offline).
 source "$(dirname "$0")/lib.sh"
 H=$(mktemp -d); trap 'rm -rf "$H"' EXIT
 inst() { HOME="$H" bash "$REPO_ROOT/install.sh" "$@"; }
@@ -14,7 +14,7 @@ done
 
 inst >/dev/null || fail "second install failed (not idempotent)"
 
-# Προϋπάρχων πραγματικός φάκελος: δεν τον αγγίζουμε.
+# An existing real directory: we leave it alone.
 rm "$H/.claude/skills/spring-rest-scaffold"
 mkdir "$H/.claude/skills/spring-rest-scaffold"; echo mine > "$H/.claude/skills/spring-rest-scaffold/SKILL.md"
 out=$(inst)
@@ -23,9 +23,9 @@ assert_eq "mine" "$(cat "$H/.claude/skills/spring-rest-scaffold/SKILL.md")" "use
 
 inst --uninstall >/dev/null || fail "uninstall failed"
 assert_no_file "$H/.agents/skills/spring-rest-scaffold"
-assert_file "$H/.claude/skills/spring-rest-scaffold/SKILL.md"   # ο φάκελος του χρήστη μένει
+assert_file "$H/.claude/skills/spring-rest-scaffold/SKILL.md"   # the user's directory stays
 
-# --target για επιπλέον φάκελο
+# --target for an extra folder
 inst --target "$H/custom" >/dev/null || fail "custom target failed"
 [[ -L "$H/custom/spring-rest-scaffold" ]] || fail "no symlink in custom target"
 

@@ -1,18 +1,18 @@
 #!/usr/bin/env bash
-# Οι επιλογές του scaffold και πώς μεταφράζονται σε dependencies του Spring Initializr.
-# Αυτό το αρχείο γίνεται `source`· δεν έχει side effects.
+# The scaffold options and how they map to Spring Initializr dependencies.
+# This file is `source`d; it has no side effects.
 #
-# Για να προσθέσεις επιλογή: άλλαξε εδώ, στο tests/test_options.sh
-# και στο references/options.md.
+# To add an option: change it here, in tests/test_options.sh
+# and in references/options.md.
 
-# Πάντα μέσα, σε κάθε project.
+# Always included, in every project.
 BASE_DEPS="web,actuator,validation,lombok,springdoc-openapi"
 
-# Βάσεις που προσφέρουμε (ids του Initializr). Η sqlite μένει εκτός:
-# δεν την υποστηρίζουν καλά Hibernate και Liquibase.
+# Databases we offer (Initializr ids). sqlite is left out:
+# Hibernate and Liquibase do not support it well.
 SUPPORTED_DBS="none postgresql mysql mariadb sqlserver oracle db2 h2 hsql derby"
 
-# Embedded βάσεις: τρέχουν μέσα στη JVM, άρα δεν θέλουν Testcontainers/Docker.
+# Embedded databases run inside the JVM, so they need no Testcontainers/Docker.
 EMBEDDED_DBS="h2 hsql derby"
 
 _in_list() { # VALUE "LIST"
@@ -22,7 +22,7 @@ _in_list() { # VALUE "LIST"
 is_embedded() { _in_list "$1" "$EMBEDDED_DBS"; }
 
 # validate_options DB ACCESS ARCH CQRS MODULITH
-# Επιστρέφει 0 αν ο συνδυασμός επιτρέπεται, αλλιώς τυπώνει τον λόγο στο stderr.
+# Returns 0 if the combination is allowed, otherwise prints the reason to stderr.
 validate_options() {
     local db=$1 access=$2 arch=$3 cqrs=$4 modulith=$5
     _in_list "$db" "$SUPPORTED_DBS" ||
@@ -43,7 +43,7 @@ validate_options() {
     fi
 }
 
-# deps_for DB ACCESS MODULITH → comma list για το Initializr
+# deps_for DB ACCESS MODULITH → comma list for Initializr
 deps_for() {
     local db=$1 access=$2 modulith=$3 deps=$BASE_DEPS
     if [[ "$db" != none ]]; then
@@ -54,7 +54,7 @@ deps_for() {
     echo "$deps"
 }
 
-# latest_boot4 METADATA_JSON → η νεότερη σταθερή έκδοση 4.x (χωρίς SNAPSHOT/M/RC)
+# latest_boot4 METADATA_JSON → the newest stable 4.x version (no SNAPSHOT/M/RC)
 latest_boot4() {
     jq -r '[.bootVersion.values[].id
             | select(startswith("4.") and (test("SNAPSHOT|M[0-9]|RC") | not))][0] // empty' "$1"

@@ -1,4 +1,4 @@
-			<!-- Checkstyle: ίδιο checkstyle.xml (στο root) για IDE και build. Παραβάσεις σπάνε το build. -->
+			<!-- Checkstyle: the same checkstyle.xml (in the root) for the IDE and the build. Violations break the build. -->
 			<plugin>
 				<groupId>org.apache.maven.plugins</groupId>
 				<artifactId>maven-checkstyle-plugin</artifactId>

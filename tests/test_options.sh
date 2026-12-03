@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Επιλογές → dependencies και κανόνες συνδυασμών (offline).
+# Options → dependencies and combination rules (offline).
 source "$(dirname "$0")/lib.sh"
 source "$SKILL_DIR/scripts/lib/options.sh"
 
@@ -9,12 +9,12 @@ assert_eq "$BASE,postgresql,data-jpa,liquibase,testcontainers" "$(deps_for postg
 assert_eq "$BASE,h2,data-jdbc,liquibase,modulith" "$(deps_for h2 jdbc yes)" "h2 has no testcontainers"
 assert_eq "$BASE,modulith" "$(deps_for none none yes)" "modulith without db"
 
-assert_fails validate_options none none clean yes no         # CQRS χωρίς βάση
-assert_fails validate_options sqlite jpa clean no no         # sqlite εκτός
-assert_fails validate_options postgresql none clean no no    # βάση χωρίς access
-assert_fails validate_options none jpa clean no no           # access χωρίς βάση
-assert_fails validate_options postgresql jpa hexagonal no no # άγνωστη αρχιτεκτονική
-assert_fails validate_options postgresql jpa clean maybe no  # CQRS όχι yes/no
+assert_fails validate_options none none clean yes no         # CQRS without a database
+assert_fails validate_options sqlite jpa clean no no         # sqlite not offered
+assert_fails validate_options postgresql none clean no no    # database without access
+assert_fails validate_options none jpa clean no no           # access without a database
+assert_fails validate_options postgresql jpa hexagonal no no # unknown architecture
+assert_fails validate_options postgresql jpa clean maybe no  # CQRS not yes/no
 validate_options postgresql jpa clean yes yes || fail "valid combo rejected"
 validate_options none none layered no no || fail "minimal combo rejected"
 

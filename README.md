@@ -1,100 +1,118 @@
 # spring-rest-scaffold
 
-Ένα **Agent Skill** που στήνει νέο Spring Boot 4 REST API με τα δικά μου standards.
-Δουλεύει σε Claude Code, OpenCode, Codex και σε όποιο εργαλείο ακολουθεί το [Agent Skills spec](https://agentskills.io).
+An **Agent Skill** that sets up a new Spring Boot 4 REST API with my own standards.
+It works in Claude Code, OpenCode, Codex and any tool that follows the [Agent Skills spec](https://agentskills.io).
 
-Λες στον agent «φτιάξε μου νέο Spring Boot REST API». Εκείνος:
+You tell the agent "create a new Spring Boot REST API". The agent:
 
-1. σε ρωτάει τις επιλογές (βάση, Modulith, αρχιτεκτονική, CQRS, …)
-2. κατεβάζει τη βάση από το [start.spring.io](https://start.spring.io)
-3. βάζει τους κανόνες στο root του project (`AGENTS.md`, `checkstyle.xml`, `.editorconfig`, `lombok.config`)
-4. γράφει τη δομή και ένα μικρό παράδειγμα με tests
-5. τρέχει `./mvnw verify` και κάνει το πρώτο commit
+1. asks for the options (database, Modulith, architecture, CQRS, …), as clickable choices where the tool supports them
+2. downloads the base project from [start.spring.io](https://start.spring.io)
+3. puts the rules in the project root (`AGENTS.md`, `checkstyle.xml`, `.editorconfig`, `lombok.config`, `.gitignore`)
+4. writes the structure and a small example with tests
+5. runs `./mvnw verify` and makes the first commit
 
-## Εγκατάσταση
+## Installation
 
 ```bash
 ./install.sh
 ```
 
-Δημιουργεί symlinks προς το `skills/spring-rest-scaffold`:
+It creates symlinks to `skills/spring-rest-scaffold`:
 
-| Φάκελος | Ποιος τον διαβάζει |
+| Folder | Read by |
 |---|---|
 | `~/.claude/skills/` | Claude Code, OpenCode |
 | `~/.agents/skills/` | OpenCode, Codex |
 
-Επειδή είναι symlinks, κάθε αλλαγή στο repo ισχύει αμέσως. Αφαίρεση: `./install.sh --uninstall`.
-Άλλος φάκελος: `./install.sh --target <dir>`.
+Because they are symlinks, every change in the repo applies at once. Remove: `./install.sh --uninstall`.
+Another folder: `./install.sh --target <dir>`.
 
-> Για το Codex, ο φάκελος `~/.agents/skills` προέρχεται από τη σελίδα «Build skills» της OpenAI και δεν έχει
-> δοκιμαστεί ακόμα στην πράξη.
+> For Codex, the `~/.agents/skills` folder comes from OpenAI's "Build skills" page and has not been tried in
+> practice yet.
 
-Προαπαιτούμενα: `bash`, `curl`, `unzip`, `jq`, `git`, JDK 25+. Docker μόνο για βάσεις που δεν είναι embedded.
+Requirements: `bash`, `curl`, `unzip`, `jq`, `git`, JDK 25+. Docker only for databases that are not embedded.
 
-## Πώς δουλεύει ένα skill
+## How a skill works
 
-Ένα skill είναι απλώς ένας φάκελος με ένα `SKILL.md`. Ο agent δεν τα διαβάζει όλα από την αρχή. Η φόρτωση
-γίνεται σε τρία επίπεδα (*progressive disclosure*):
+A skill is just a folder with a `SKILL.md`. The agent does not read everything up front. Loading happens in
+three levels (*progressive disclosure*):
 
-1. **Frontmatter** (`name`, `description`): φορτώνεται πάντα, σε κάθε συνεδρία. Από το `description`
-   ο agent αποφασίζει **πότε** να χρησιμοποιήσει το skill, άρα πρέπει να λέει τι κάνει και πότε.
-2. **Σώμα του `SKILL.md`**: φορτώνεται μόνο όταν ενεργοποιηθεί το skill. Περιέχει τη ροή βήμα-βήμα.
-3. **Αρχεία δίπλα του**: διαβάζονται μόνο όταν το λέει το `SKILL.md`.
+1. **Frontmatter** (`name`, `description`): always loaded, in every session. From the `description` the agent
+   decides **when** to use the skill, so it must say what the skill does and when.
+2. **Body of `SKILL.md`**: loaded only when the skill is activated. It holds the step-by-step flow.
+3. **Files next to it**: read only when `SKILL.md` says so.
 
-Τα αρχεία δίπλα στο `SKILL.md` χωρίζονται σε τρεις φακέλους, ανάλογα με το **ποιος** κάνει τη δουλειά:
+The files next to `SKILL.md` are split into three folders, by **who** does the work:
 
-| Φάκελος | Τι περιέχει | Γιατί έτσι |
+| Folder | Contents | Why |
 |---|---|---|
-| `scripts/` | bash scripts: επιλογές → dependencies, λήψη από Initializr, αντιγραφή κανόνων, checkstyle στο pom | Ό,τι πρέπει να βγαίνει **πάντα ίδιο** δεν το αφήνουμε στην κρίση του agent. Τα scripts έχουν tests. |
-| `references/` | οδηγοί για αρχιτεκτονική, persistence, Modulith, CQRS, code style | Ό,τι θέλει **κρίση** το γράφει ο agent, με αυτούς ως οδηγό. Διαβάζει μόνο όσους ισχύουν, για να μη γεμίζει η μνήμη του. |
-| `assets/` | αρχεία που αντιγράφονται αυτούσια: `checkstyle.xml`, `.editorconfig`, `lombok.config`, templates | Οι κανόνες μένουν **στο project** και ισχύουν και μετά το στήσιμο. |
+| `scripts/` | bash scripts: options → dependencies, Initializr download, rule files, checkstyle in the pom | Whatever must **always come out the same** is not left to the agent's judgement. The scripts have tests. |
+| `references/` | guides for architecture, persistence, Modulith, CQRS, code style | Whatever needs **judgement** the agent writes, with these as a guide. It reads only the ones that apply, to keep its context small. |
+| `assets/` | files copied as they are: `checkstyle.xml`, `.editorconfig`, `lombok.config`, `.gitignore` entries, templates | The rules stay **in the project** and keep applying after setup. |
 
-Για φορητότητα, το frontmatter έχει μόνο τα πεδία του κοινού spec (`name`, `description`, `license`,
-`compatibility`, `metadata`). Πεδία μόνο για Claude Code (π.χ. `allowed-tools`) θα έσπαγαν σε άλλα εργαλεία.
-Ο έλεγχος γίνεται από το `tests/validate-skill.sh`.
+For portability, the frontmatter has only the fields of the shared spec (`name`, `description`, `license`,
+`compatibility`, `metadata`). Claude Code-only fields (e.g. `allowed-tools`) would break other tools.
+`tests/validate-skill.sh` checks this.
 
-## Τι μένει στο παραγόμενο project
+## What stays in the generated project
 
-| Αρχείο (root) | Ποιος το διαβάζει |
+| File (root) | Read by |
 |---|---|
-| `AGENTS.md` | όλοι οι agents: αρχιτεκτονική, code style, βάση, ύφος τεκμηρίωσης |
-| `CLAUDE.md` | Claude Code· περιέχει μόνο `@AGENTS.md` |
-| `checkstyle.xml` | Maven (σπάει το build), IntelliJ (CheckStyle-IDEA), VS Code (Checkstyle for Java) |
-| `.editorconfig` | IntelliJ (εγγενώς), VS Code (extension EditorConfig) |
-| `lombok.config` | ο compiler του Lombok |
-| `.vscode/` | ρυθμίσεις και προτεινόμενα extensions για VS Code |
-| `openwiki/INSTRUCTIONS.md` | το [OpenWiki](https://docs.langchain.com/oss/openwiki/overview): λιτό (caveman) ύφος τεκμηρίωσης |
+| `AGENTS.md` | every agent: architecture, code style, Lombok, Git commits, database, documentation style |
+| `CLAUDE.md` | Claude Code; it holds only `@AGENTS.md` |
+| `checkstyle.xml` | Maven (breaks the build), IntelliJ (CheckStyle-IDEA), VS Code (Checkstyle for Java) |
+| `.editorconfig` | IntelliJ (built in), VS Code (EditorConfig extension) |
+| `lombok.config` | the Lombok compiler |
+| `.gitignore` | Git: personal settings, secrets, logs and build output stay local; rules and docs are shared |
+| `.vscode/` | shared settings and recommended extensions for VS Code |
+| `openwiki/INSTRUCTIONS.md` | [OpenWiki](https://docs.langchain.com/oss/openwiki/overview): short (caveman) documentation style |
 
-## Πώς προσθέτεις νέα επιλογή
+### What goes into Git
 
-Παράδειγμα: επιλογή «Flyway αντί για Liquibase».
+The project is meant for teams, so the `.gitignore` separates shared files from personal ones:
 
-1. `tests/test_options.sh`: γράψε πρώτα το test για τα νέα dependencies και τους κανόνες.
-2. `skills/spring-rest-scaffold/scripts/lib/options.sh`: `validate_options` και `deps_for`.
-3. `scripts/initializr.sh` και `scripts/apply-assets.sh`: το νέο flag.
-4. `assets/AGENTS.md.tmpl`: ένα block `<!-- if:flyway -->…<!-- endif:flyway -->` αν αλλάζουν οι κανόνες.
-5. `references/options.md` και, αν χρειάζεται, νέο reference που αναφέρεται από το `SKILL.md`.
+| In Git | Ignored |
+|---|---|
+| `AGENTS.md`, `CLAUDE.md`, `checkstyle.xml`, `.editorconfig`, `lombok.config` | `target/`, `HELP.md`, `.idea/`, logs, OS files |
+| `.vscode/settings.json`, `.vscode/extensions.json` | the rest of `.vscode/` (launch configs, personal settings) |
+| `openwiki/` with `.claims/`, `.page-manifest.json`, `.last-update.json` | `openwiki/.run.json` (checkpoint of a running generation) |
+| `.claude/` and `.agents/` (shared agent settings and project skills) | `.claude/settings.local.json`, `CLAUDE.local.md`, `.superpowers/` |
+| `.env.example` | `.env`, `.env.*`, `application-local.properties` |
+
+Project skills (`.claude/skills/`, `.agents/skills/`) are shared on purpose: the whole team gets the same
+agent behaviour. OpenWiki's docs are generated, but they are the team's documentation and are reviewed in pull
+requests, so they are committed. OpenWiki keeps API keys in `~/.openwiki/.env`, outside the project.
+
+## Adding a new option
+
+Example: an option "Flyway instead of Liquibase".
+
+1. `tests/test_options.sh`: write the test for the new dependencies and rules first.
+2. `skills/spring-rest-scaffold/scripts/lib/options.sh`: `validate_options` and `deps_for`.
+3. `scripts/initializr.sh` and `scripts/apply-assets.sh`: the new flag.
+4. `assets/AGENTS.md.tmpl`: a `<!-- if:flyway -->…<!-- endif:flyway -->` block if the rules change.
+5. `SKILL.md` (step 1 and the commands) and `references/options.md`; `tests/test_options_exposed.sh` fails if a
+   flag is missing from either.
 6. `tests/run.sh`.
 
 ## Tests
 
 ```bash
-tests/run.sh --offline     # γρήγορα, χωρίς δίκτυο
-tests/run.sh               # όλα: κατεβάζει projects και τρέχει Maven
+tests/run.sh --offline     # fast, no network
+tests/run.sh               # everything: downloads projects and runs Maven
 ```
 
-Τα tests με δίκτυο χρειάζονται JDK 25: ορίζεται με `JAVA25_HOME`, αλλιώς βρίσκεται αυτόματα από το sdkman.
-Το `tests/test_references.sh` ελέγχει ότι κάθε παράδειγμα Java στα references περνάει το checkstyle, γιατί
-ο agent τα αντιγράφει.
+The network tests need JDK 25: set `JAVA25_HOME`, otherwise it is found through sdkman.
+`tests/test_references.sh` checks that every Java example in the references passes checkstyle, because the
+agent copies them. `tests/test_english.sh` keeps the repo in English.
 
-## Μελλοντικά
+## Future work
 
-- Κανόνες για git commits και Lombok (στο `AGENTS.md` υπάρχουν ήδη κενές ενότητες).
 - Gradle.
-- Πακετάρισμα και ως Claude Code plugin (`.claude-plugin/plugin.json`). Η δομή `skills/` είναι ήδη έτοιμη γι' αυτό.
+- Packaging as a Claude Code plugin too (`.claude-plugin/plugin.json`). The `skills/` layout is ready for it.
 
-## Τεκμηρίωση σχεδιασμού
+## Design documents
 
 - [Design](docs/specs/2026-12-02-spring-rest-scaffold-design.md)
 - [Implementation plan](docs/superpowers/plans/2026-12-02-spring-rest-scaffold.md)
+- [End-to-end results](docs/e2e/RESULTS.md)

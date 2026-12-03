@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# render_template: κρατάει μόνο τα blocks των flags που δόθηκαν (offline).
+# render_template: keeps only the blocks of the given flags (offline).
 source "$(dirname "$0")/lib.sh"
 source "$SKILL_DIR/scripts/lib/template.sh"
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
@@ -35,7 +35,7 @@ X
 EOF
 assert_fails render_template "$T/unclosed" db
 
-# --- Το πραγματικό AGENTS.md.tmpl ---
+# --- The real AGENTS.md.tmpl ---
 TMPL="$SKILL_DIR/assets/AGENTS.md.tmpl"
 render_template "$TMPL" arch-clean > "$T/min" || fail "template does not render"
 for h in '^## Architecture' '^## Code style' '^## Configuration' '^## Documentation style' '^## Git commits' '^## Lombok'; do
@@ -52,7 +52,7 @@ done
 
 assert_contains "$T/full" 'db.changelog-master.xml'
 assert_not_contains "$T/full" 'changelog-master.yaml'
-# Οι οδηγίες για τον agent δείχνουν μόνο XML changelogs.
+# The agent instructions show XML changelogs only.
 for f in persistence.md modulith.md; do
     assert_not_contains "$SKILL_DIR/references/$f" '(changelog|changes/).*\.yaml|^```yaml'
 done
@@ -76,7 +76,7 @@ render_template "$TMPL" arch-layered > "$T/layered" || fail "layered render fail
 assert_contains "$T/layered" 'service/'
 assert_not_contains "$T/layered" 'application/'
 
-# Το caveman ύφος είναι γραμμένο ρητά, χωρίς εξάρτηση από το caveman skill.
+# The caveman style is written out, with no dependency on the caveman skill.
 I="$SKILL_DIR/assets/openwiki/INSTRUCTIONS.md"
 assert_contains "$I" 'short'
 assert_not_contains "$I" 'TBD'

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # requires: network
-# Κάθε παράδειγμα Java στα references περνάει το checkstyle.xml του χρήστη.
-# Αν ένα παράδειγμα παραβιάζει τους κανόνες, ο agent θα το αντιγράψει και θα σπάσει το build.
+# Every Java example in the references passes the user's checkstyle.xml.
+# If an example breaks the rules, the agent will copy it and break the build.
 source "$(dirname "$0")/lib.sh"
 S="$SKILL_DIR/scripts"
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
@@ -12,7 +12,7 @@ p="$T/p"
 bash "$S/initializr.sh" --out "$p" --group com.acme --artifact app >/dev/null || fail "initializr failed"
 bash "$S/apply-assets.sh" --project "$p" --db none --access none --arch clean --cqrs no --modulith no >/dev/null
 
-# Βγάζει κάθε ```java block σε αρχείο, με βάση το package και το όνομα του τύπου.
+# Writes each ```java block to a file, placed by its package and type name.
 mkdir -p "$T/blocks"
 count=0
 for md in "$SKILL_DIR"/references/*.md; do

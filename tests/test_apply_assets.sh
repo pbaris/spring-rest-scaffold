@@ -1,18 +1,18 @@
 #!/usr/bin/env bash
 # requires: network
-# Initializr + apply-assets → το project περνάει ./mvnw verify με το checkstyle του χρήστη.
+# Initializr + apply-assets → the project passes ./mvnw verify with the user's checkstyle.
 source "$(dirname "$0")/lib.sh"
 S="$SKILL_DIR/scripts"
 A="$SKILL_DIR/assets"
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 
-# JDK 25: από JAVA25_HOME, αλλιώς από sdkman.
+# JDK 25: from JAVA25_HOME, otherwise from sdkman.
 jdk=${JAVA25_HOME:-$(ls -d "$HOME"/.sdkman/candidates/java/25* 2>/dev/null | head -n1)}
 [[ -x "$jdk/bin/java" ]] || { fail "JDK 25 not found: set JAVA25_HOME"; finish; }
 
 opts=(--db none --access none --arch clean --cqrs no --modulith no)
 
-# --- Σενάριο Α: όλα ενεργά ---
+# --- Scenario A: everything on ---
 p="$T/a"
 bash "$S/initializr.sh" --out "$p" --group com.acme --artifact demo >/dev/null || fail "initializr failed"
 bash "$S/apply-assets.sh" --project "$p" "${opts[@]}" >/dev/null || fail "apply-assets failed"
@@ -34,7 +34,7 @@ assert_file "$p/.openwikiignore"
 (cd "$p" && JAVA_HOME="$jdk" ./mvnw -q -B verify > "$T/a.log" 2>&1) ||
     { fail "mvnw verify failed"; tail -40 "$T/a.log"; }
 
-# --- Σενάριο Β: δεύτερη εκτέλεση = καμία αλλαγή ---
+# --- Scenario B: a second run changes nothing ---
 bash "$S/apply-assets.sh" --project "$p" "${opts[@]}" >/dev/null || fail "second run failed"
 assert_eq 1 "$(grep -c '<artifactId>maven-checkstyle-plugin</artifactId>' "$p/pom.xml")" "checkstyle plugin once"
 app=$(find "$p/src/main/java" -name '*Application.java')
@@ -56,7 +56,7 @@ for f in target/classes/a.class HELP.md .idea/workspace.xml .vscode/launch.json 
     git -C "$p" -c core.excludesFile=/dev/null check-ignore -q "$f" || fail "local file is not ignored: $f"
 done
 
-# --- Σενάριο Γ: χωρίς checkstyle και openwiki ---
+# --- Scenario C: without checkstyle and openwiki ---
 q="$T/c"
 bash "$S/initializr.sh" --out "$q" --group com.acme --artifact demo >/dev/null || fail "initializr failed (c)"
 bash "$S/apply-assets.sh" --project "$q" "${opts[@]}" --no-checkstyle --no-openwiki >/dev/null || fail "apply-assets failed (c)"
@@ -67,21 +67,21 @@ assert_not_contains "$q/pom.xml" 'maven-checkstyle-plugin'
 assert_file "$q/.editorconfig"
 assert_file "$q/lombok.config"
 
-# --- Σενάριο Δ: με βάση JPA → changelog και ddl-auto ---
+# --- Scenario D: JPA database → changelog and ddl-auto ---
 r="$T/d"
 bash "$S/initializr.sh" --out "$r" --group com.acme --artifact demo --db h2 --access jpa >/dev/null || fail "initializr failed (d)"
 bash "$S/apply-assets.sh" --project "$r" --db h2 --access jpa --arch clean --cqrs no --modulith no >/dev/null || fail "apply-assets failed (d)"
 assert_file "$r/src/main/resources/db/changelog/db.changelog-master.xml"
 assert_no_file "$r/src/main/resources/db/changelog/db.changelog-master.yaml"
 assert_contains "$r/src/main/resources/db/changelog/db.changelog-master.xml" '<databaseChangeLog'
-# Το Boot ψάχνει από προεπιλογή το .yaml, οπότε δηλώνουμε ρητά το XML.
+# Boot looks for the .yaml by default, so the XML master is set explicitly.
 assert_contains "$r/src/main/resources/application.properties" \
     '^spring.liquibase.change-log=classpath:db/changelog/db.changelog-master.xml$'
 assert_contains "$r/src/main/resources/application.properties" '^spring.jpa.hibernate.ddl-auto=validate$'
 assert_no_file "$r/src/main/resources/application.yaml"
 
-# --- Σενάριο Ε: PostgreSQL + Modulith → πίνακας event_publication και δημόσιο TestcontainersConfiguration ---
-# (βρέθηκαν στο end-to-end: χωρίς αυτά το ddl-auto=validate σπάει και τα tests σε υποπακέτα δεν κάνουν compile)
+# --- Scenario E: PostgreSQL + Modulith → event_publication table and public TestcontainersConfiguration ---
+# (found end-to-end: without them ddl-auto=validate fails and tests in sub-packages do not compile)
 m="$T/e"
 bash "$S/initializr.sh" --out "$m" --group com.acme --artifact demo --db postgresql --access jpa --modulith yes >/dev/null ||
     fail "initializr failed (e)"
@@ -94,11 +94,11 @@ assert_contains "$cl/db.changelog-master.xml" '<include file="changes/000-moduli
 [[ -z "$(find "$cl" -name '*.yaml')" ]] || fail "yaml changelogs left in $cl"
 tc=$(find "$m/src/test" -name TestcontainersConfiguration.java)
 assert_contains "$tc" '^public class TestcontainersConfiguration'
-# Χωρίς Modulith δεν υπάρχει ο πίνακας.
+# Without Modulith there is no such table.
 assert_no_file "$r/src/main/resources/db/changelog/changes/000-modulith-event-publication.xml"
 
-# --- Σενάριο ΣΤ: MySQL + JPA + Modulith → UUID ως CHAR, ώστε να ταιριάζει με το uuid του Liquibase (char(36)) ---
-# (βρέθηκε στο final review: αλλιώς το ddl-auto=validate περιμένει binary(16) και η εφαρμογή δεν ξεκινάει)
+# --- Scenario F: MySQL + JPA + Modulith → UUID as CHAR, to match Liquibase's uuid (char(36)) ---
+# (found in the final review: otherwise ddl-auto=validate expects binary(16) and the app does not start)
 y="$T/f"
 bash "$S/initializr.sh" --out "$y" --group com.acme --artifact demo --db mysql --access jpa --modulith yes >/dev/null ||
     fail "initializr failed (f)"
@@ -113,7 +113,7 @@ else
     echo "note: docker not running, skipped mysql verify"
 fi
 
-# --- Προϋπάρχον αρχείο με διαφορετικό περιεχόμενο δεν αντικαθίσταται ---
+# --- An existing file with different content is not replaced ---
 echo "root = true" > "$q/.editorconfig"
 out=$(bash "$S/apply-assets.sh" --project "$q" "${opts[@]}" --no-checkstyle --no-openwiki)
 assert_eq "root = true" "$(cat "$q/.editorconfig")" "user file kept"

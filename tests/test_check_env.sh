@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# check-env.sh: σταματάει νωρίς με καθαρό μήνυμα όταν λείπει JDK ή Docker (offline, με ψεύτικα εργαλεία).
+# check-env.sh: stops early with a clear message when the JDK or Docker is missing (offline, fake tools).
 source "$(dirname "$0")/lib.sh"
 C="$SKILL_DIR/scripts/check-env.sh"
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
@@ -7,7 +7,7 @@ T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 # fake_bin DIR NAME SCRIPT_BODY
 fake_bin() { mkdir -p "$1"; printf '#!/usr/bin/env bash\n%s\n' "$3" > "$1/$2"; chmod +x "$1/$2"; }
 
-# Βασικά εργαλεία που πρέπει να υπάρχουν, ως ψεύτικα που απλώς πετυχαίνουν.
+# Basic tools that must exist, as fakes that just succeed.
 for tool in curl unzip jq git; do fake_bin "$T/base" "$tool" 'exit 0'; done
 fake_bin "$T/j21" java 'echo "openjdk version \"21.0.2\" 2024-01-16" >&2'
 fake_bin "$T/j25" java 'echo "openjdk version \"25.0.2\" 2026-01-20" >&2'
@@ -31,7 +31,7 @@ out=$(run "$T/base" "$T/j25" "$T/nodocker" -- --java 25 --needs-docker yes 2>&1)
 run "$T/base" "$T/j25" "$T/docker" -- --java 25 --needs-docker yes >/dev/null 2>&1 || fail "working docker rejected"
 run "$T/base" "$T/j25" "$T/nodocker" -- --java 25 --needs-docker no >/dev/null 2>&1 || fail "docker checked when not needed"
 
-# JAVA_HOME έχει προτεραιότητα από το java στο PATH.
+# JAVA_HOME takes priority over java on the PATH.
 mkdir -p "$T/home25/bin"; cp "$T/j25/java" "$T/home25/bin/java"
 env -i HOME="$HOME" PATH="$T/base:$T/j21:/usr/bin:/bin" JAVA_HOME="$T/home25" bash "$C" --java 25 >/dev/null 2>&1 ||
     fail "JAVA_HOME 25 ignored"

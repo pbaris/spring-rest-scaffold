@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # requires: network
-# Τα scripts δουλεύουν και χωρίς GNU-only επιλογές (macOS/BSD): εδώ ψεύτικα grep/sed
-# απορρίπτουν τα grep -P / grep -Z / sed -i, όπως θα έκαναν τα εργαλεία του macOS.
+# The scripts work without GNU-only options (macOS/BSD): fake grep/sed here
+# reject grep -P / grep -Z / sed -i, as the macOS tools would.
 source "$(dirname "$0")/lib.sh"
 S="$SKILL_DIR/scripts"
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT

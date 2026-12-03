@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Ελέγχει ότι το tests/validate-skill.sh εφαρμόζει το Agent Skills spec.
+# Checks that tests/validate-skill.sh applies the Agent Skills spec.
 source "$(dirname "$0")/lib.sh"
 V="$REPO_ROOT/tests/validate-skill.sh"
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT

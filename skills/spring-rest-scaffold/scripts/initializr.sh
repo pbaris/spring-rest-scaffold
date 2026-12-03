@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-# Κατεβάζει το βασικό project από το Spring Initializr (start.spring.io)
-# με τα dependencies που αντιστοιχούν στις επιλογές.
+# Downloads the base project from Spring Initializr (start.spring.io)
+# with the dependencies that match the options.
 #
-# Χρήση:
+# Usage:
 #   initializr.sh --out DIR --group G --artifact A [--name N] [--package P]
 #                 [--boot V] [--java 25] [--db none] [--access none|jpa|jdbc]
 #                 [--arch clean] [--cqrs no] [--modulith no]
 #
-# Στο τέλος τυπώνει: deps=<list> boot=<v> java=<v>
-# Σε αποτυχία δεν αφήνει τίποτα στο DIR.
+# At the end it prints: deps=<list> boot=<v> java=<v>
+# On failure it leaves nothing in DIR.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 source "$here/lib/options.sh"
@@ -31,7 +31,7 @@ while (( $# )); do
 done
 
 [[ -n "$out" && -n "$group" && -n "$artifact" ]] || die "--out, --group and --artifact are required"
-# Default access: jpa όταν υπάρχει βάση, none όταν δεν υπάρχει.
+# Default access: jpa when there is a database, none when there is not.
 [[ -n "$access" ]] || { [[ "$db" == none ]] && access=none || access=jpa; }
 validate_options "$db" "$access" "$arch" "$cqrs" "$modulith" || exit 1
 
@@ -62,7 +62,7 @@ params=(
 )
 
 if ! curl -sSf "$INITIALIZR/starter.zip" "${params[@]}" -o "$work/project.zip" 2>/dev/null; then
-    # Ξανά χωρίς -f, για να δείξουμε το μήνυμα σφάλματος του Initializr.
+    # Again without -f, to show Initializr's error message.
     msg=$(curl -sS "$INITIALIZR/starter.zip" "${params[@]}" | jq -r '.message // empty' 2>/dev/null || true)
     die "Initializr rejected the request: ${msg:-unknown error} (boot=$boot java=$java deps=$deps)"
 fi
@@ -70,7 +70,7 @@ fi
 mkdir "$work/project"
 unzip -q "$work/project.zip" -d "$work/project"
 mkdir -p "$out"
-# Το zip περιέχει ήδη έναν φάκελο με το όνομα του artifact· παίρνουμε το περιεχόμενό του.
+# The zip already holds a folder named after the artifact; we take its contents.
 src="$work/project"
 [[ -d "$src/$artifact" ]] && src="$src/$artifact"
 cp -a "$src/." "$out/"

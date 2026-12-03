@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# Βάζει τους κανόνες του project στο root, ώστε να τους βλέπουν IDE, Maven και agents,
-# και φέρνει τον κώδικα του Initializr στα standards (checkstyle).
+# Puts the project rules in the root, so the IDE, Maven and agents see them,
+# and brings the Initializr code up to the standards (checkstyle).
 #
-# Χρήση:
+# Usage:
 #   apply-assets.sh --project DIR --db X --access Y --arch Z --cqrs yes|no --modulith yes|no
 #                   [--no-checkstyle] [--no-editorconfig] [--no-openwiki]
 #
-# Ασφαλές να ξανατρέξει: ό,τι υπάρχει ήδη ίδιο μένει ως έχει, ό,τι υπάρχει
-# με διαφορετικό περιεχόμενο ΔΕΝ αντικαθίσταται ("skip: <path> exists").
+# Safe to run again: whatever already exists with the same content stays as it is, whatever
+# exists with different content is NOT replaced ("skip: <path> exists").
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 assets="$here/../assets"
@@ -31,7 +31,7 @@ done
 [[ -f "$project/pom.xml" ]] || die "--project must point to a Maven project (no pom.xml in '$project')"
 for v in db access arch cqrs modulith; do [[ -n "${!v}" ]] || die "--$v is required"; done
 
-# install_file SOURCE RELATIVE_DEST: αντιγράφει μόνο αν το αρχείο λείπει.
+# install_file SOURCE RELATIVE_DEST: copies only when the file is missing.
 install_file() {
     local src=$1 dest="$project/$2"
     if [[ -e "$dest" ]]; then
@@ -43,7 +43,7 @@ install_file() {
     echo "added: $2"
 }
 
-# --- 1. Αρχεία κανόνων στο root ---
+# --- 1. Rule files in the root ---
 install_file "$assets/lombok.config" lombok.config
 install_file "$assets/CLAUDE.md" CLAUDE.md
 install_file "$assets/vscode/extensions.json" .vscode/extensions.json
@@ -69,7 +69,7 @@ if ! grep -q '^### spring-rest-scaffold' "$gitignore" 2>/dev/null; then
     echo "added: team entries to .gitignore"
 fi
 
-# --- 2. AGENTS.md από το template, μόνο με τις ενότητες που ισχύουν ---
+# --- 2. AGENTS.md from the template, with only the sections that apply ---
 flags=("arch-$arch")
 [[ $db != none ]] && flags+=(db)
 [[ $cqrs == yes ]] && flags+=(cqrs)
@@ -80,7 +80,7 @@ rendered=$(mktemp); trap 'rm -f "$rendered"' EXIT
 render_template "$assets/AGENTS.md.tmpl" "${flags[@]}" > "$rendered"
 install_file "$rendered" AGENTS.md
 
-# --- 3. Checkstyle στο Maven build (μία φορά) ---
+# --- 3. Checkstyle in the Maven build (once) ---
 pom="$project/pom.xml"
 if [[ $checkstyle == yes ]] && ! grep -q '<artifactId>maven-checkstyle-plugin</artifactId>' "$pom"; then
     awk -v snippet="$assets/pom/checkstyle-plugin.xml" '
@@ -91,17 +91,17 @@ if [[ $checkstyle == yes ]] && ! grep -q '<artifactId>maven-checkstyle-plugin</a
     echo "added: maven-checkstyle-plugin to pom.xml"
 fi
 
-# Μόνο φορητά εργαλεία από εδώ και κάτω (χωρίς grep -P, sed -i): πρέπει να τρέχει και σε macOS.
+# Portable tools only from here on (no grep -P, sed -i): it must run on macOS too.
 tab=$(printf '\t')
 
-# --- 4. Ο κώδικας του Initializr έχει tabs· το checkstyle θέλει 4 κενά ---
+# --- 4. Initializr code uses tabs; checkstyle wants 4 spaces ---
 while IFS= read -r -d '' f; do
     if grep -q "$tab" "$f"; then
         expand -t 4 "$f" > "$f.tmp" && mv "$f.tmp" "$f"
     fi
 done < <(find "$project/src" -name '*.java' -print0)
 
-# --- 5. Javadoc στην κλάση *Application (MissingJavadocType) ---
+# --- 5. Javadoc on the *Application class (MissingJavadocType) ---
 name=$(sed -n 's:.*<name>\(.*\)</name>.*:\1:p' "$pom" | head -n1)
 name=${name:-$(basename "$project")}
 while IFS= read -r -d '' app; do
@@ -114,21 +114,21 @@ while IFS= read -r -d '' app; do
     fi
 done < <(find "$project/src/main/java" -name '*.java' -print0)
 
-# --- 6. Σφάλματα του REST API ως ProblemDetail (RFC 9457) ---
+# --- 6. REST API errors as ProblemDetail (RFC 9457) ---
 props="$project/src/main/resources/application.properties"
 if ! grep -q '^spring.mvc.problemdetails.enabled=' "$props" 2>/dev/null; then
-    printf '\n# Τα σφάλματα του API επιστρέφονται ως ProblemDetail (RFC 9457).\nspring.mvc.problemdetails.enabled=true\n' >> "$props"
+    printf '\n# API errors are returned as ProblemDetail (RFC 9457).\nspring.mvc.problemdetails.enabled=true\n' >> "$props"
     echo "added: spring.mvc.problemdetails.enabled=true"
 fi
 
-# --- 7. Βάση δεδομένων: Liquibase changelog και ddl-auto=validate ---
+# --- 7. Database: Liquibase changelog and ddl-auto=validate ---
 if [[ $db != none ]]; then
     changelog="src/main/resources/db/changelog/db.changelog-master.xml"
     if [[ ! -e "$project/$changelog" ]]; then
         mkdir -p "$(dirname "$project/$changelog")"
         {
             echo '<?xml version="1.0" encoding="UTF-8"?>'
-            echo '<!-- Κάθε αλλαγή σχήματος = νέο changeset αρχείο στο changes/, που προστίθεται εδώ με include. -->'
+            echo '<!-- Every schema change = a new changeset file in changes/, included here. -->'
             echo '<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"'
             echo '                   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"'
             echo '                   xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog'
@@ -140,29 +140,29 @@ if [[ $db != none ]]; then
         } > "$project/$changelog"
         echo "added: $changelog"
     fi
-    # Το Spring Boot ψάχνει από προεπιλογή το db.changelog-master.yaml· δηλώνουμε το XML.
+    # Spring Boot looks for db.changelog-master.yaml by default; point it to the XML.
     if ! grep -q '^spring.liquibase.change-log=' "$props" 2>/dev/null; then
-        printf '\n# Τα Liquibase changelogs είναι σε XML.\nspring.liquibase.change-log=classpath:%s\n' \
+        printf '\n# Liquibase changelogs are in XML.\nspring.liquibase.change-log=classpath:%s\n' \
             "db/changelog/db.changelog-master.xml" >> "$props"
         echo "added: spring.liquibase.change-log"
     fi
-    # Το Spring Modulith αποθηκεύει τα events σε δικό του πίνακα.
+    # Spring Modulith stores published events in its own table.
     [[ $modulith == yes ]] && install_file "$assets/liquibase/000-modulith-event-publication.xml" \
         src/main/resources/db/changelog/changes/000-modulith-event-publication.xml
 
-    # Το Initializr το φτιάχνει package-private· tests σε υποπακέτα (π.χ. note/) πρέπει να μπορούν να το κάνουν @Import.
+    # Initializr makes it package-private; tests in sub-packages (e.g. note/) must be able to @Import it.
     while IFS= read -r -d '' tc; do
         sed 's/^class TestcontainersConfiguration/public class TestcontainersConfiguration/' "$tc" > "$tc.tmp" && mv "$tc.tmp" "$tc"
     done < <(find "$project/src/test" -name TestcontainersConfiguration.java -print0)
     props="$project/src/main/resources/application.properties"
     if [[ $access == jpa ]] && ! grep -q '^spring.jpa.hibernate.ddl-auto=' "$props" 2>/dev/null; then
-        printf '\n# Το σχήμα το διαχειρίζεται μόνο το Liquibase.\nspring.jpa.hibernate.ddl-auto=validate\n' >> "$props"
+        printf '\n# The schema is managed by Liquibase only.\nspring.jpa.hibernate.ddl-auto=validate\n' >> "$props"
         echo "added: spring.jpa.hibernate.ddl-auto=validate"
     fi
-    # MySQL: το Liquibase γράφει το uuid ως char(36), ενώ το Hibernate περιμένει binary(16).
-    # Λέμε στο Hibernate να χρησιμοποιεί CHAR, ώστε να ταιριάζουν (και για τα δικά μας entities).
+    # MySQL: Liquibase writes uuid as char(36), while Hibernate expects binary(16).
+    # Tell Hibernate to use CHAR so they match (for our own entities too).
     if [[ $access == jpa && $db == mysql ]] && ! grep -q '^spring.jpa.properties.hibernate.type.preferred_uuid_jdbc_type=' "$props"; then
-        printf '\n# Το Liquibase αποθηκεύει τα UUID ως char(36) στη MySQL.\nspring.jpa.properties.hibernate.type.preferred_uuid_jdbc_type=CHAR\n' >> "$props"
+        printf '\n# Liquibase stores UUIDs as char(36) on MySQL.\nspring.jpa.properties.hibernate.type.preferred_uuid_jdbc_type=CHAR\n' >> "$props"
         echo "added: spring.jpa.properties.hibernate.type.preferred_uuid_jdbc_type=CHAR"
     fi
 fi
