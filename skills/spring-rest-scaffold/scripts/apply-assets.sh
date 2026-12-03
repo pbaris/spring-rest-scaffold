@@ -4,7 +4,7 @@
 #
 # Usage:
 #   apply-assets.sh --project DIR --db X --access Y --arch Z --cqrs yes|no --modulith yes|no
-#                   [--no-checkstyle] [--no-editorconfig] [--no-openwiki]
+#                   [--no-checkstyle] [--no-editorconfig] [--no-openwiki] [--no-ci]
 #
 # Safe to run again: whatever already exists with the same content stays as it is, whatever
 # exists with different content is NOT replaced ("skip: <path> exists").
@@ -14,7 +14,7 @@ assets="$here/../assets"
 source "$here/lib/template.sh"
 
 project="" db="" access="" arch="" cqrs="" modulith=""
-checkstyle=yes editorconfig=yes openwiki=yes
+checkstyle=yes editorconfig=yes openwiki=yes ci=yes
 die() { echo "error: $*" >&2; exit 1; }
 
 while (( $# )); do
@@ -22,6 +22,7 @@ while (( $# )); do
         --no-checkstyle) checkstyle=no; shift; continue ;;
         --no-editorconfig) editorconfig=no; shift; continue ;;
         --no-openwiki) openwiki=no; shift; continue ;;
+        --no-ci) ci=no; shift; continue ;;
         --project) project=$2 ;; --db) db=$2 ;; --access) access=$2 ;;
         --arch) arch=$2 ;; --cqrs) cqrs=$2 ;; --modulith) modulith=$2 ;;
         *) die "unknown option: $1" ;;
@@ -160,14 +161,22 @@ fi
 [[ $modulith == yes ]] && readme_flags+=(modulith)
 [[ $checkstyle == yes ]] && readme_flags+=(checkstyle)
 [[ $editorconfig == yes ]] && readme_flags+=(editorconfig)
+[[ $ci == yes ]] && readme_flags+=(ci)
 
-readme_tmpl=$(mktemp); readme=$(mktemp); trap 'rm -f "$rendered" "$readme_tmpl" "$readme"' EXIT
+readme_tmpl=$(mktemp); readme=$(mktemp); workflow=$(mktemp)
+trap 'rm -f "$rendered" "$readme_tmpl" "$readme" "$workflow"' EXIT
 render_template "$assets/README.md.tmpl" "${readme_flags[@]}" > "$readme_tmpl"
 fill_placeholders "$readme_tmpl" "name=$name" "boot=$boot" "java=$java" "group=$(pom_value groupId)" \
     "artifact=$(pom_value artifactId)" "package=$package" "database=$db_label" "access=$access_label" \
     "migrations=$migrations" "architecture=$arch_label" "modulith=$(yes_no "$modulith")" \
     "cqrs=$(yes_no "$cqrs")" > "$readme"
 install_file "$readme" README.md
+
+# --- 5c. CI: GitHub Actions runs ./mvnw verify with the project's Java ---
+if [[ $ci == yes ]]; then
+    fill_placeholders "$assets/github/ci.yml.tmpl" "java=$java" > "$workflow"
+    install_file "$workflow" .github/workflows/ci.yml
+fi
 
 # --- 6. REST API errors as ProblemDetail (RFC 9457) ---
 props="$project/src/main/resources/application.properties"

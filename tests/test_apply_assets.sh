@@ -30,6 +30,16 @@ assert_contains "$p/.vscode/extensions.json" 'editorconfig.editorconfig'
 assert_file "$p/openwiki/INSTRUCTIONS.md"
 assert_file "$p/.openwikiignore"
 
+# CI: GitHub Actions runs the same verify on every push and pull request, with the project's Java.
+W="$p/.github/workflows/ci.yml"
+assert_file "$W"
+assert_not_contains "$W" '\{\{[a-z_]+\}\}'
+assert_contains "$W" "java-version: '25'"
+assert_contains "$W" './mvnw -B verify'
+assert_contains "$W" '^  pull_request:'
+assert_contains "$W" 'contents: read'
+assert_contains "$p/README.md" '^## Continuous integration$'
+
 # OWASP review: checklist for people and agents, one project skill shared by every tool.
 assert_file "$p/docs/security/owasp-checklist.md"
 assert_file "$p/.agents/skills/owasp-review/SKILL.md"
@@ -79,13 +89,15 @@ for f in target/classes/a.class HELP.md .idea/workspace.xml .vscode/launch.json 
     git -C "$p" -c core.excludesFile=/dev/null check-ignore -q "$f" || fail "local file is not ignored: $f"
 done
 
-# --- Scenario C: without checkstyle and openwiki ---
+# --- Scenario C: without checkstyle, openwiki and CI ---
 q="$T/c"
 bash "$S/initializr.sh" --out "$q" --group com.acme --artifact demo >/dev/null || fail "initializr failed (c)"
-bash "$S/apply-assets.sh" --project "$q" "${opts[@]}" --no-checkstyle --no-openwiki >/dev/null || fail "apply-assets failed (c)"
+bash "$S/apply-assets.sh" --project "$q" "${opts[@]}" --no-checkstyle --no-openwiki --no-ci >/dev/null || fail "apply-assets failed (c)"
 assert_no_file "$q/checkstyle.xml"
 assert_no_file "$q/openwiki/INSTRUCTIONS.md"
 assert_no_file "$q/.openwikiignore"
+assert_no_file "$q/.github/workflows/ci.yml"
+assert_not_contains "$q/README.md" 'Continuous integration'
 assert_not_contains "$q/pom.xml" 'maven-checkstyle-plugin'
 assert_file "$q/.editorconfig"
 assert_file "$q/lombok.config"
@@ -147,7 +159,7 @@ fi
 
 # --- An existing file with different content is not replaced ---
 echo "root = true" > "$q/.editorconfig"
-out=$(bash "$S/apply-assets.sh" --project "$q" "${opts[@]}" --no-checkstyle --no-openwiki)
+out=$(bash "$S/apply-assets.sh" --project "$q" "${opts[@]}" --no-checkstyle --no-openwiki --no-ci)
 assert_eq "root = true" "$(cat "$q/.editorconfig")" "user file kept"
 [[ "$out" == *"skip: .editorconfig exists"* ]] || fail "no skip message: $out"
 

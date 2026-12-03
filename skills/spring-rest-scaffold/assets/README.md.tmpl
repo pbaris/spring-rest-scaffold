@@ -168,3 +168,11 @@ Tests that use the database start {{database}} in Docker through Testcontainers 
 Every code review checks the [OWASP Top 10:2025](https://top10.owasp.org/2025/) and the
 [OWASP API Security Top 10:2023](https://api-security.owasp.org/editions/2023/en/0x11-t10/), all 20 items.
 The checklist is in [`docs/security/owasp-checklist.md`](docs/security/owasp-checklist.md).
+<!-- if:ci -->
+
+## Continuous integration
+
+GitHub Actions (`.github/workflows/ci.yml`) runs `./mvnw -B verify` on every push to `main` and on every pull
+request: the same build, tests and checks as on your machine. A pull request should not be merged while it
+fails.
+<!-- endif:ci -->

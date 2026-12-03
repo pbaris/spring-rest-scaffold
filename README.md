@@ -108,6 +108,7 @@ The agent asks for these when it starts. Every option can be changed; the defaul
 | `.editorconfig` | yes / no | yes | |
 | Checkstyle | yes / no | yes | `checkstyle.xml` in the root, checked by `./mvnw verify` |
 | OpenWiki | yes / no | yes | `openwiki/INSTRUCTIONS.md` and `.openwikiignore` for the project docs |
+| CI | yes / no | yes | GitHub Actions workflow that runs `./mvnw -B verify` on every push to `main` and every pull request |
 
 Always included: Spring Web, Actuator, Validation, Lombok, springdoc-openapi (Swagger UI).
 
@@ -150,6 +151,7 @@ For portability, the frontmatter has only the fields of the shared spec (`name`,
 | `lombok.config` | the Lombok compiler |
 | `.gitignore` | Git: personal settings, secrets, logs and build output stay local; rules and docs are shared |
 | `.vscode/` | shared settings and recommended extensions for VS Code |
+| `.github/workflows/ci.yml` | GitHub Actions: `./mvnw -B verify` on every push to `main` and every pull request |
 | `openwiki/INSTRUCTIONS.md` | [OpenWiki](https://docs.langchain.com/oss/openwiki/overview): short (caveman) documentation style |
 
 ### What goes into Git

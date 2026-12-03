@@ -256,3 +256,5 @@ In detail:
 - Every code review of a generated project includes an OWASP review (Top 10:2025 and API Security
   Top 10:2023): a rule in `AGENTS.md`, the checklist `docs/security/owasp-checklist.md` and the project skill
   `owasp-review` (`.agents/skills/`, linked from `.claude/skills/`). The first build gets the same review.
+- New option CI (default yes, `--no-ci`): `.github/workflows/ci.yml` runs `./mvnw -B verify` with the
+  project's Java on every push to `main` and every pull request, with read-only permissions.

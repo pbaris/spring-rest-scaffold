@@ -54,6 +54,11 @@ for fl in "arch-clean nodb" "arch-layered db container-db jpa cqrs modulith chec
     done
 done
 
+render_template "$R" arch-clean nodb ci > "$T/readme-ci" || fail "README render failed: ci"
+assert_contains "$T/readme-ci" '^## Continuous integration$'
+render_template "$R" arch-clean nodb > "$T/readme-noci"
+assert_not_contains "$T/readme-noci" 'Continuous integration'
+
 # --- The real AGENTS.md.tmpl ---
 TMPL="$SKILL_DIR/assets/AGENTS.md.tmpl"
 render_template "$TMPL" arch-clean > "$T/min" || fail "template does not render"
