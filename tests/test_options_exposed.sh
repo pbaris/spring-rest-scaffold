@@ -29,4 +29,12 @@ grep -q 'AskUserQuestion' <<<"$step1" || fail "step 1 does not use the structure
 grep -qi 'fallback\|no such tool' <<<"$step1" || fail "step 1 has no text fallback"
 grep -q 'multiSelect' <<<"$step1" || fail "project files are not a multi-select question"
 
+# The plugin README lists every option with its default, in a table.
+readme_opts=$(awk '/^## Options$/{f=1; next} /^## /{f=0} f' "$REPO_ROOT/README.md")
+[[ -n "$readme_opts" ]] || fail "README has no '## Options' section"
+for o in 'Target directory' 'groupId' 'artifactId' 'name' 'package' 'Spring Boot' 'Java' 'Database' 'Data access' \
+    'Spring Modulith' 'Architecture' 'CQRS' '.editorconfig' 'Checkstyle' 'OpenWiki'; do
+    grep -qE -- "^\| \`?$o\`? \|" <<<"$readme_opts" || fail "README options table has no row for: $o"
+done
+
 finish

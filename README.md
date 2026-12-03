@@ -87,6 +87,33 @@ rm ~/.claude/skills/spring-rest-scaffold ~/.agents/skills/spring-rest-scaffold
 ./install.sh
 ```
 
+## Options
+
+The agent asks for these when it starts. Every option can be changed; the default is used when you just accept.
+
+| Option | Values | Default | Notes |
+|---|---|---|---|
+| Target directory | a folder | the current folder, if empty | must be empty or missing |
+| groupId | free text | `com.example` | |
+| artifactId | lowercase letters, digits, hyphens | asked | |
+| name | free text | = artifactId | |
+| package | Java package | groupId + artifactId, without hyphens, lowercase | |
+| Spring Boot | the versions start.spring.io offers | latest stable 4.x | |
+| Java | 25 or newer | `25` | the JDK used for the build must be at least this |
+| Database | `none`, `postgresql`, `mysql`, `mariadb`, `sqlserver`, `oracle`, `db2`, `h2`, `hsql`, `derby` | `none` | non-embedded databases need Docker for tests; Liquibase is added with any database |
+| Data access | `jpa`, `jdbc` | `jpa` | only with a database |
+| Spring Modulith | yes / no | no | |
+| Architecture | `clean`, `layered` | `clean` | with Modulith it applies inside each module |
+| CQRS | yes / no | no | only with a database |
+| `.editorconfig` | yes / no | yes | |
+| Checkstyle | yes / no | yes | `checkstyle.xml` in the root, checked by `./mvnw verify` |
+| OpenWiki | yes / no | yes | `openwiki/INSTRUCTIONS.md` and `.openwikiignore` for the project docs |
+
+Always included: Spring Web, Actuator, Validation, Lombok, springdoc-openapi (Swagger UI).
+
+You can also give the options in your request, and the agent asks only for the rest, e.g.
+"create a Spring Boot REST API, artifactId orders, postgresql with jdbc, layered, CQRS".
+
 ## How a skill works
 
 A skill is just a folder with a `SKILL.md`. The agent does not read everything up front. Loading happens in
