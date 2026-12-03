@@ -35,6 +35,11 @@ assert_file "$ehc"
 assert_contains "$ehc" 'withoutServerErrorDetails'
 assert_not_contains "$ehc" '\{\{|<!--|UnauthorizedEntryPoint'
 assert_file "$p/src/test/java/com/acme/demo/infrastructure/config/ErrorHandlingConfigTests.java"
+# 404 for unknown paths, 405, 406, 415: no controller, so the starter does not see them; this advice does.
+assert_file "$p/src/main/java/com/acme/demo/infrastructure/config/NoHandlerErrorAdvice.java"
+assert_file "$p/src/test/java/com/acme/demo/infrastructure/config/NoHandlerErrorAdviceTests.java"
+assert_contains "$p/src/main/resources/application.properties" \
+    '^logging.level.io.github.wimdeblauwe.errorhandlingspringbootstarter.ProblemDetailFactory=WARN$'
 assert_contains "$p/AGENTS.md" '^## Errors$'
 assert_contains "$p/README.md" 'error-handling-spring-boot-starter'
 assert_contains "$p/src/main/resources/application.properties" '^spring.threads.virtual.enabled=true$'
@@ -128,7 +133,8 @@ bash "$S/apply-assets.sh" --project "$q" "${opts[@]}" --no-checkstyle --no-openw
 assert_contains "$q/src/main/resources/application.properties" '^spring.mvc.problemdetails.enabled=true$'
 assert_not_contains "$q/src/main/resources/application.properties" 'error.handling'
 assert_not_contains "$q/pom.xml" 'error-handling-spring-boot-starter'
-[[ -z "$(find "$q/src" -name 'ErrorHandlingConfig*.java')" ]] || fail "ErrorHandlingConfig without error handling"
+[[ -z "$(find "$q/src" -name 'ErrorHandlingConfig*.java' -o -name 'NoHandlerErrorAdvice*.java')" ]] ||
+    fail "error handling classes without error handling"
 assert_not_contains "$q/AGENTS.md" '^## Errors$'
 assert_no_file "$q/checkstyle.xml"
 assert_no_file "$q/openwiki/INSTRUCTIONS.md"
@@ -225,10 +231,14 @@ bash "$S/apply-assets.sh" --project "$g" --db postgresql --access jpa --arch cle
 gp="$g/src/main/resources/application.properties"
 assert_contains "$gp" '^management.endpoints.web.exposure.include=health,prometheus$'
 assert_contains "$gp" '^management.tracing.sampling.probability=1.0$'
-assert_contains "$g/compose.yaml" 'grafana/otel-lgtm'
+assert_contains "$g/compose.yaml" "grafana/otel-lgtm:[0-9]+\.[0-9]+\.[0-9]+'"
+# Images are pinned (Initializr writes :latest), in compose.yaml and in the tests.
+assert_contains "$g/compose.yaml" "image: 'postgres:[0-9]+'"
+assert_not_contains "$g/compose.yaml" ':latest'
 gtc=$(find "$g/src/test" -name TestcontainersConfiguration.java)
 assert_not_contains "$gtc" '[Ll]gtm'
 assert_contains "$gtc" 'PostgreSQLContainer'
+assert_contains "$gtc" 'parse\("postgres:[0-9]+"\)'
 assert_contains "$g/README.md" '^## Observability$'
 assert_contains "$g/README.md" '/actuator/prometheus'
 assert_contains "$g/AGENTS.md" '^## Observability$'
@@ -321,6 +331,7 @@ for jdb in sqlserver db2; do
     img=$(sed -n 's/.*DockerImageName.parse("\([^"]*\)").*/\1/p' "$jtc")
     [[ -n "$img" ]] || fail "no container image in $jtc"
     assert_eq "$img" "$(cat "$lic")" "licence file lists the container image ($jdb)"
+    assert_not_contains "$lic" ':latest$'
     assert_contains "$jd/README.md" 'container-license-acceptance\.txt'
 done
 # Liquibase and Hibernate disagree on types: UUID on Db2 (char(36)), Instant on SQL Server (datetime2).

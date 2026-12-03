@@ -297,3 +297,10 @@ In detail:
   starter's `README.adoc` and takes the newest stable version listed for the project's Spring Boot minor
   (`scripts/lib/error_handling.sh`, tested offline with a copy of the table). A minor that is not listed yet
   gets the version of the nearest older one, with a warning; if the table cannot be read, 5.2.0.
+- Errors before a controller is found (unknown path, 405, 406, 415) skip the starter, whose advice is limited
+  to `@RestController` handlers. `NoHandlerErrorAdvice` (written by the script, lowest precedence) gives them
+  the starter's codes and ProblemDetail format.
+- Container images are pinned: Initializr writes `:latest` in `compose.yaml` and `TestcontainersConfiguration`;
+  `apply-assets.sh` replaces it with a major or LTS tag (`PINNED_IMAGES` in `scripts/lib/options.sh`:
+  `postgres:19`, `mysql:9.7`, `mariadb:12.3`, `mssql/server:2025-latest`, `oracle-free:23`,
+  `otel-lgtm:0.41.2`), before the licence file is written.

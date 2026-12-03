@@ -112,9 +112,10 @@ Errors are returned as `application/problem+json` (ProblemDetail).
 <!-- if:error-handling -->
 [error-handling-spring-boot-starter](https://github.com/wimdeblauwe/error-handling-spring-boot-starter) builds
 them: `type` is the error code (e.g. `note-not-found`), `detail` the message, and validation errors list each
-field in `fieldErrors`. Server errors (5xx) show a fixed text; the details are only in the log. The mapping of
-exceptions to statuses and codes is in `application.properties` (`error.handling.*`) and in annotations on the
-exceptions (`@ResponseStatus`, `@ResponseErrorCode`).
+field in `fieldErrors`. Unknown paths (404) and unsupported methods (405) get the same format. Server errors
+(5xx) show a fixed text; the details are only in the log. The mapping of exceptions to statuses and codes is
+in `application.properties` (`error.handling.*`) and in annotations on the exceptions (`@ResponseStatus`,
+`@ResponseErrorCode`).
 <!-- endif:error-handling -->
 
 ## Project structure

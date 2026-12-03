@@ -23,6 +23,22 @@ _in_list() { # VALUE "LIST"
 # Db2 is missing: Boot has no Compose support for it, so it runs with Testcontainers only.
 COMPOSE_DBS="postgresql mysql mariadb sqlserver oracle"
 
+# Container images, pinned: Initializr writes :latest, which can jump to a new major on any run. A major or LTS
+# line still gets security patches. Db2 and Keycloak are pinned in their own assets.
+PINNED_IMAGES="postgres:19 mysql:9.7 mariadb:12.3 mcr.microsoft.com/mssql/server:2025-latest gvenzl/oracle-free:23
+grafana/otel-lgtm:0.41.2"
+
+# pin_images FILE... → replaces <image>:latest with the pinned tag, for the images above (in place).
+pin_images() {
+    local f img
+    for f in "$@"; do
+        [[ -f "$f" ]] || continue
+        for img in $PINNED_IMAGES; do
+            sed "s#\(['\"]\)${img%:*}:latest\(['\"]\)#\1${img}\2#g" "$f" > "$f.tmp" && mv "$f.tmp" "$f"
+        done
+    done
+}
+
 is_embedded() { _in_list "$1" "$EMBEDDED_DBS"; }
 uses_compose() { _in_list "$1" "$COMPOSE_DBS"; }
 

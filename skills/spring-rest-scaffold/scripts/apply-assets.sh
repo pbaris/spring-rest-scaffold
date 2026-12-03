@@ -15,6 +15,7 @@ here="$(cd "$(dirname "$0")" && pwd)"
 assets="$here/../assets"
 source "$here/lib/template.sh"
 source "$here/lib/error_handling.sh"
+source "$here/lib/options.sh"
 
 project="" db="" access="" arch="" cqrs="" modulith="" observability=no security=no keycloak=no openapi=yes
 error_handling=yes
@@ -258,7 +259,6 @@ if [[ $db == none ]]; then
     readme_flags+=(nodb)
 else
     readme_flags+=(db "$access")
-    source "$here/lib/options.sh"
     is_embedded "$db" && readme_flags+=(embedded-db) || readme_flags+=(container-db)
     [[ $db == sqlserver || $db == db2 ]] && readme_flags+=(licensed-db)
     if uses_compose "$db"; then readme_flags+=(compose); elif ! is_embedded "$db"; then readme_flags+=(testcontainers-run); fi
@@ -304,6 +304,8 @@ if [[ $error_handling == yes ]]; then
             printf 'error.handling.log-levels.4xx=DEBUG\n'
             printf 'error.handling.log-levels.5xx=ERROR\n'
             printf 'error.handling.full-stacktrace-http-statuses=5xx\n'
+            printf '# The starter logs every error code it converts at INFO.\n'
+            printf 'logging.level.io.github.wimdeblauwe.errorhandlingspringbootstarter.ProblemDetailFactory=WARN\n'
         } >> "$props"
         echo "added: error.handling properties"
     fi
@@ -316,6 +318,11 @@ if ! grep -q '^spring.threads.virtual.enabled=' "$props"; then
     printf '\n# Requests run on virtual threads.\nspring.threads.virtual.enabled=true\n' >> "$props"
     echo "added: spring.threads.virtual.enabled=true"
 fi
+
+# --- 6b. Container images: pinned instead of Initializr's :latest (compose.yaml and the tests) ---
+pin_files=("$project/compose.yaml")
+while IFS= read -r -d '' tc; do pin_files+=("$tc"); done < <(find "$project/src/test" -name '*.java' -print0 2>/dev/null)
+pin_images "${pin_files[@]}"
 
 # --- 7. Database: Liquibase changelog and ddl-auto=validate ---
 if [[ $db != none ]]; then
@@ -502,4 +509,11 @@ if [[ $error_handling == yes ]]; then
     install_file "$eh_config" "src/main/java/$config_dir/ErrorHandlingConfig.java"
     fill_placeholders "$assets/errorhandling/ErrorHandlingConfigTests.java.tmpl" "package=$config_package" > "$eh_tests"
     install_file "$eh_tests" "src/test/java/$config_dir/ErrorHandlingConfigTests.java"
+    # 404 for unknown paths, 405, 406, 415 happen before a controller is found; the starter handles only
+    # @RestController errors, so this advice gives them the same format.
+    for f in NoHandlerErrorAdvice NoHandlerErrorAdviceTests; do
+        fill_placeholders "$assets/errorhandling/$f.java.tmpl" "package=$config_package" > "$eh_tests"
+        [[ $f == *Tests ]] && dest="src/test/java/$config_dir/$f.java" || dest="src/main/java/$config_dir/$f.java"
+        install_file "$eh_tests" "$dest"
+    done
 fi

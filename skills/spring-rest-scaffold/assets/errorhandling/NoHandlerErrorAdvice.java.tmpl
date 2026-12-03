@@ -1,0 +1,54 @@
+package {{package}};
+
+import io.github.wimdeblauwe.errorhandlingspringbootstarter.ApiErrorResponse;
+import io.github.wimdeblauwe.errorhandlingspringbootstarter.ProblemDetailFactory;
+import io.github.wimdeblauwe.errorhandlingspringbootstarter.mapper.ErrorCodeMapper;
+import jakarta.servlet.ServletException;
+import lombok.RequiredArgsConstructor;
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
+import org.springframework.http.MediaType;
+import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.ErrorResponse;
+import org.springframework.web.HttpMediaTypeNotAcceptableException;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
+
+/**
+ * ProblemDetail for the errors that happen before a controller is found: an unknown path (404), a method the
+ * path does not support (405), a content type it does not accept or cannot produce (415, 406).
+ *
+ * <p>error-handling-spring-boot-starter handles only the errors of {@code @RestController} methods. This advice
+ * gives the rest the starter's error codes and format. It runs last, so the starter keeps everything else.
+ */
+@RestControllerAdvice
+@Order(Ordered.LOWEST_PRECEDENCE)
+@RequiredArgsConstructor
+public class NoHandlerErrorAdvice {
+
+    private final ErrorCodeMapper codeMapper;
+
+    private final ProblemDetailFactory problems;
+
+    /**
+     * Turns Spring's own error into a ProblemDetail, with its status and headers (e.g. {@code Allow} for 405).
+     *
+     * @param exception one of the handled exceptions; each is an {@link ErrorResponse}
+     * @return the ProblemDetail response
+     */
+    @ExceptionHandler({NoResourceFoundException.class, HttpRequestMethodNotSupportedException.class,
+        HttpMediaTypeNotSupportedException.class, HttpMediaTypeNotAcceptableException.class})
+    public ResponseEntity<ProblemDetail> handle(ServletException exception) {
+        var springError = (ErrorResponse) exception;
+        var error = new ApiErrorResponse(springError.getStatusCode(), codeMapper.getErrorCode(exception),
+                springError.getBody().getDetail());
+        return ResponseEntity.status(springError.getStatusCode())
+                .headers(springError.getHeaders())
+                .contentType(MediaType.APPLICATION_PROBLEM_JSON)
+                .body(problems.build(error));
+    }
+}

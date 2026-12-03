@@ -1,0 +1,40 @@
+package {{package}};
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.util.List;
+
+import io.github.wimdeblauwe.errorhandlingspringbootstarter.ErrorHandlingProperties;
+import io.github.wimdeblauwe.errorhandlingspringbootstarter.ProblemDetailFactory;
+import io.github.wimdeblauwe.errorhandlingspringbootstarter.mapper.ErrorCodeMapper;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
+
+class NoHandlerErrorAdviceTests {
+
+    private final NoHandlerErrorAdvice advice = new NoHandlerErrorAdvice(
+            new ErrorCodeMapper(new ErrorHandlingProperties()), new ProblemDetailFactory(new ErrorHandlingProperties()));
+
+    @Test
+    void anUnknownPathIsANotFoundProblem() {
+        var response = advice.handle(new NoResourceFoundException(HttpMethod.GET, "/nothing", "nothing"));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(response.getHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_PROBLEM_JSON);
+        assertThat(response.getBody().getStatus()).isEqualTo(404);
+        assertThat(response.getBody().getType()).hasToString("no-resource-found");
+    }
+
+    @Test
+    void anUnsupportedMethodIsAMethodNotAllowedProblemWithTheAllowedMethods() {
+        var response = advice.handle(new HttpRequestMethodNotSupportedException("DELETE", List.of("GET", "POST")));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.METHOD_NOT_ALLOWED);
+        assertThat(response.getHeaders().getAllow()).containsExactlyInAnyOrder(HttpMethod.GET, HttpMethod.POST);
+        assertThat(response.getBody().getStatus()).isEqualTo(405);
+    }
+}

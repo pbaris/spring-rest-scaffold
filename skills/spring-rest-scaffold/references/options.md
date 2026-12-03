@@ -50,6 +50,8 @@ If the user asks for a combination that is not allowed, explain why in one sente
   (Markdown) at startup when the file exists, otherwise it uses a short default text; with Spring Security it
   also declares the bearer scheme (the Authorize button). You document the endpoints in Markdown
   (`@Operation`, `@Schema`), see `AGENTS.md`.
+- Container images: Initializr writes `:latest`; `apply-assets.sh` pins them in `compose.yaml` and the tests to
+  the tags in `PINNED_IMAGES` (`scripts/lib/options.sh`): a major or LTS line, e.g. `postgres:19`.
 - Database: driver + `data-jpa`/`data-jdbc` + `liquibase`. Non-embedded databases also get `testcontainers`
   (tests need Docker). Embedded: `h2`, `hsql`, `derby`. `postgresql`, `mysql`, `mariadb`, `sqlserver` and
   `oracle` also get `docker-compose` (Initializr writes `compose.yaml`), so `spring-boot:run` starts the

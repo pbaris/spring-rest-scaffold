@@ -55,6 +55,21 @@ msg=$(validate_options none none clean yes no 2>&1)
 is_embedded h2 || fail "h2 should be embedded"
 assert_fails is_embedded postgresql
 
+# Container images: pinned to a major or LTS line, never :latest.
+[[ -n "$PINNED_IMAGES" ]] || fail "no pinned images"
+for img in $PINNED_IMAGES; do
+    [[ "$img" == *:* && "${img##*:}" != latest ]] || fail "image not pinned: $img"
+done
+T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
+printf "    image: 'postgres:latest'\n    image: 'mcr.microsoft.com/mssql/server:latest'\n" > "$T/compose.yaml"
+printf 'new MySQLContainer(DockerImageName.parse("mysql:latest"));\nfoo:latest\n' > "$T/Tc.java"
+pin_images "$T/compose.yaml" "$T/Tc.java"
+assert_not_contains "$T/compose.yaml" ':latest'
+assert_contains "$T/compose.yaml" "image: 'postgres:[0-9]+'"
+assert_contains "$T/compose.yaml" "mssql/server:20[0-9]{2}-latest'"
+assert_contains "$T/Tc.java" 'parse\("mysql:[0-9.]+"\)'
+assert_contains "$T/Tc.java" '^foo:latest$'   # images we do not know stay as they are
+
 assert_eq "4.2.0" "$(latest_boot4 "$REPO_ROOT/tests/fixtures/metadata.json")" "latest stable 4.x"
 
 finish
