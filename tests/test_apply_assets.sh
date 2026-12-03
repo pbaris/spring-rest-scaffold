@@ -29,6 +29,20 @@ assert_contains "$p/.vscode/settings.json" 'java.checkstyle.configuration'
 assert_contains "$p/.vscode/extensions.json" 'editorconfig.editorconfig'
 assert_file "$p/openwiki/INSTRUCTIONS.md"
 assert_file "$p/.openwikiignore"
+
+# README.md describes the chosen options, with no AI tooling in it.
+rd="$p/README.md"
+assert_contains "$rd" '^# demo$'
+assert_contains "$rd" '^\| Spring Boot \| 4\.[0-9]+\.[0-9]+ \|$'
+assert_contains "$rd" '^\| Java \| 25 \|$'
+assert_contains "$rd" '^\| Database \| None \|$'
+assert_contains "$rd" '^\| Architecture \| Clean Architecture \|$'
+assert_contains "$rd" '^\| CQRS \| No \|$'
+assert_contains "$rd" '^\| Spring Modulith \| No \|$'
+assert_contains "$rd" 'com\.acme\.demo'
+assert_contains "$rd" 'swagger-ui\.html'
+assert_contains "$rd" 'CheckStyle-IDEA'
+assert_not_contains "$rd" '\{\{|Liquibase|Docker|[Oo]pen[Ww]iki|AGENTS\.md|CLAUDE\.md|[Aa]gent'
 [[ -z "$(grep -rl "$(printf '\t')" "$p/src" --include='*.java')" ]] || fail "tabs left in java sources"
 
 (cd "$p" && JAVA_HOME="$jdk" ./mvnw -q -B verify > "$T/a.log" 2>&1) ||
@@ -92,6 +106,15 @@ assert_file "$cl/changes/000-modulith-event-publication.xml"
 assert_contains "$cl/changes/000-modulith-event-publication.xml" 'tableName="event_publication"'
 assert_contains "$cl/db.changelog-master.xml" '<include file="changes/000-modulith-event-publication.xml" relativeToChangelogFile="true"/>'
 [[ -z "$(find "$cl" -name '*.yaml')" ]] || fail "yaml changelogs left in $cl"
+rd="$m/README.md"
+assert_contains "$rd" '^\| Database \| PostgreSQL \|$'
+assert_contains "$rd" '^\| Data access \| Spring Data JPA \|$'
+assert_contains "$rd" '^\| Spring Modulith \| Yes \|$'
+assert_contains "$rd" 'db\.changelog-master\.xml'
+assert_contains "$rd" 'spring-boot:test-run'
+assert_contains "$rd" 'Docker'
+assert_contains "$rd" 'ModularityTests'
+assert_not_contains "$rd" '\{\{|[Oo]pen[Ww]iki|[Aa]gent'
 tc=$(find "$m/src/test" -name TestcontainersConfiguration.java)
 assert_contains "$tc" '^public class TestcontainersConfiguration'
 # Without Modulith there is no such table.

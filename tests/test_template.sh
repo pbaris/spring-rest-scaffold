@@ -35,6 +35,25 @@ X
 EOF
 assert_fails render_template "$T/unclosed" db
 
+# fill_placeholders: {{key}} → value; a placeholder left without a value is an error.
+printf 'Hi {{name}}, v{{boot}} {{name}}\n' > "$T/ph"
+assert_eq 'Hi demo app, v4.2.0 demo app' "$(fill_placeholders "$T/ph" 'name=demo app' boot=4.2.0)" "placeholders filled"
+printf 'x {{missing}}\n' > "$T/ph2"
+assert_fails fill_placeholders "$T/ph2" name=demo
+
+# --- README.md.tmpl: describes the options, never the AI tooling ---
+R="$SKILL_DIR/assets/README.md.tmpl"
+for fl in "arch-clean nodb" "arch-layered db container-db jpa cqrs modulith checkstyle editorconfig" \
+    "arch-clean db embedded-db jdbc"; do
+    # shellcheck disable=SC2086
+    render_template "$R" $fl > "$T/readme" || { fail "README render failed: $fl"; continue; }
+    assert_not_contains "$T/readme" '[Oo]pen[Ww]iki|AGENTS\.md|CLAUDE\.md|[Aa]gent|\bAI\b|Claude|LLM|caveman|skill'
+    for h in '^# \{\{name\}\}$' '^## Options$' '^\| CQRS \| \{\{cqrs\}\} \|$' '^## Getting started$' '^## API$' \
+        '^## Project structure$' '^## Tests$' '^## Configuration$'; do
+        assert_contains "$T/readme" "$h"
+    done
+done
+
 # --- The real AGENTS.md.tmpl ---
 TMPL="$SKILL_DIR/assets/AGENTS.md.tmpl"
 render_template "$TMPL" arch-clean > "$T/min" || fail "template does not render"

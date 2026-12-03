@@ -58,6 +58,7 @@ For portability, the frontmatter has only the fields of the shared spec (`name`,
 
 | File (root) | Read by |
 |---|---|
+| `README.md` | people: the chosen options, how to build and run, API, structure (nothing about AI tooling) |
 | `AGENTS.md` | every agent: architecture, code style, Lombok, Git commits, database, documentation style |
 | `CLAUDE.md` | Claude Code; it holds only `@AGENTS.md` |
 | `checkstyle.xml` | Maven (breaks the build), IntelliJ (CheckStyle-IDEA), VS Code (Checkstyle for Java) |

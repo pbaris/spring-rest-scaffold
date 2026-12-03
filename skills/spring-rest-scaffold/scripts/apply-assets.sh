@@ -114,6 +114,50 @@ while IFS= read -r -d '' app; do
     fi
 done < <(find "$project/src/main/java" -name '*.java' -print0)
 
+# --- 5b. README.md: the chosen options, for people (no AI tooling in it) ---
+# Values outside <parent> are the project's own; inside <parent> is the Spring Boot version.
+pom_value() { # TAG → first <TAG> of the project itself (not of <parent>)
+    awk -v tag="$1" '
+        /<parent>/ { inparent = 1 } /<\/parent>/ { inparent = 0; next }
+        !inparent && index($0, "<" tag ">") { sub(".*<" tag ">", ""); sub("</" tag ">.*", ""); print; exit }
+    ' "$pom"
+}
+boot=$(awk '/<parent>/,/<\/parent>/' "$pom" | sed -n 's:.*<version>\(.*\)</version>.*:\1:p' | head -n1)
+java=$(sed -n 's:.*<java.version>\(.*\)</java.version>.*:\1:p' "$pom" | head -n1)
+app=$(grep -rl '^@SpringBootApplication' "$project/src/main/java" | head -n1)
+package=$(sed -n 's/^package \(.*\);/\1/p' "$app" | head -n1)
+
+case $db in
+    none) db_label=None ;; postgresql) db_label=PostgreSQL ;; mysql) db_label=MySQL ;; mariadb) db_label=MariaDB ;;
+    sqlserver) db_label="SQL Server" ;; oracle) db_label=Oracle ;; db2) db_label=Db2 ;; h2) db_label=H2 ;;
+    hsql) db_label=HSQLDB ;; derby) db_label="Apache Derby" ;; *) db_label=$db ;;
+esac
+case $access in jpa) access_label="Spring Data JPA" ;; jdbc) access_label="Spring Data JDBC" ;; *) access_label="—" ;; esac
+[[ $arch == clean ]] && arch_label="Clean Architecture" || arch_label="Layered"
+yes_no() { [[ $1 == yes ]] && echo Yes || echo No; }
+[[ $db != none ]] && migrations="Liquibase (XML changelogs)" || migrations="—"
+
+readme_flags=("arch-$arch")
+if [[ $db == none ]]; then
+    readme_flags+=(nodb)
+else
+    readme_flags+=(db "$access")
+    source "$here/lib/options.sh"
+    is_embedded "$db" && readme_flags+=(embedded-db) || readme_flags+=(container-db)
+fi
+[[ $cqrs == yes ]] && readme_flags+=(cqrs)
+[[ $modulith == yes ]] && readme_flags+=(modulith)
+[[ $checkstyle == yes ]] && readme_flags+=(checkstyle)
+[[ $editorconfig == yes ]] && readme_flags+=(editorconfig)
+
+readme_tmpl=$(mktemp); readme=$(mktemp); trap 'rm -f "$rendered" "$readme_tmpl" "$readme"' EXIT
+render_template "$assets/README.md.tmpl" "${readme_flags[@]}" > "$readme_tmpl"
+fill_placeholders "$readme_tmpl" "name=$name" "boot=$boot" "java=$java" "group=$(pom_value groupId)" \
+    "artifact=$(pom_value artifactId)" "package=$package" "database=$db_label" "access=$access_label" \
+    "migrations=$migrations" "architecture=$arch_label" "modulith=$(yes_no "$modulith")" \
+    "cqrs=$(yes_no "$cqrs")" > "$readme"
+install_file "$readme" README.md
+
 # --- 6. REST API errors as ProblemDetail (RFC 9457) ---
 props="$project/src/main/resources/application.properties"
 if ! grep -q '^spring.mvc.problemdetails.enabled=' "$props" 2>/dev/null; then

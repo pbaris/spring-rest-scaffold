@@ -251,3 +251,5 @@ In detail:
 - `AGENTS.md` now holds the Git commit and Lombok rules.
 - Generated projects get team entries in `.gitignore`; the shared `.vscode/` settings are no longer ignored.
 - All plugin documentation is in English.
+- Generated projects get a `README.md` (rendered from `assets/README.md.tmpl`) that describes the chosen
+  options, how to build and run, the API and the structure. It never mentions AI tooling.

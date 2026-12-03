@@ -77,8 +77,9 @@ scripts/apply-assets.sh --project <dir> --db <db> --access <access> --arch <arch
     --cqrs <yes|no> --modulith <yes|no> [--no-checkstyle] [--no-editorconfig] [--no-openwiki]
 ```
 
-This puts the rule files in the project root, adds checkstyle to `pom.xml`, renders `AGENTS.md`, fixes the
-Initializr code for checkstyle, and prepares Liquibase when there is a database.
+This puts the rule files in the project root, adds checkstyle to `pom.xml`, renders `AGENTS.md` and a
+`README.md` that describes the chosen options, fixes the Initializr code for checkstyle, and prepares Liquibase
+when there is a database.
 
 ## 5. Read only what applies
 
@@ -97,6 +98,9 @@ layer. Keep it minimal: the example shows the structure, it is not business code
 - Spring configuration only in `application.properties`. Never create `application.yml`/`.yaml`.
 - Schema only through Liquibase changesets.
 - Every public type gets a Javadoc comment.
+- Add the example endpoints (method, path, one-line purpose) to the `## API` section of `README.md`.
+  `README.md` is for the people who work on the project: never mention AI tooling in it (agents, `AGENTS.md`,
+  `CLAUDE.md`, OpenWiki).
 
 ## 7. Verify
 

@@ -1,0 +1,164 @@
+# {{name}}
+
+REST API built with Spring Boot {{boot}} and Java {{java}}.
+
+## Options
+
+| Option | Value |
+|---|---|
+| Spring Boot | {{boot}} |
+| Java | {{java}} |
+| Build | Maven (wrapper included) |
+| Group / artifact | `{{group}}` / `{{artifact}}` |
+| Base package | `{{package}}` |
+| Database | {{database}} |
+| Data access | {{access}} |
+| Schema migrations | {{migrations}} |
+| Architecture | {{architecture}} |
+| Spring Modulith | {{modulith}} |
+| CQRS | {{cqrs}} |
+| API documentation | springdoc-openapi (Swagger UI) |
+| Error responses | ProblemDetail (RFC 9457) |
+
+Always included: Spring Web, Spring Boot Actuator, Bean Validation, Lombok.
+
+## Getting started
+
+Requirements:
+
+- JDK {{java}} or newer
+<!-- if:container-db -->
+- Docker, for the tests and for running the application locally (Testcontainers starts {{database}})
+<!-- endif:container-db -->
+
+Build and run all checks:
+
+```bash
+./mvnw verify
+```
+
+Run the application:
+
+<!-- if:nodb -->
+```bash
+./mvnw spring-boot:run
+```
+<!-- endif:nodb -->
+<!-- if:embedded-db -->
+```bash
+./mvnw spring-boot:run
+```
+
+The embedded {{database}} database runs inside the application. By default its data is lost on restart.
+<!-- endif:embedded-db -->
+<!-- if:container-db -->
+```bash
+./mvnw spring-boot:test-run
+```
+
+This starts the application with {{database}} in a Docker container (Testcontainers), so no local database is
+needed. To use your own database instead, put the `spring.datasource.*` properties in
+`src/main/resources/application-local.properties` and run:
+
+```bash
+./mvnw spring-boot:run -Dspring-boot.run.profiles=local
+```
+<!-- endif:container-db -->
+
+The application listens on http://localhost:8080.
+
+## API
+
+- Swagger UI: http://localhost:8080/swagger-ui.html
+- OpenAPI description: http://localhost:8080/v3/api-docs
+- Health: http://localhost:8080/actuator/health
+
+Errors are returned as `application/problem+json` (ProblemDetail).
+
+## Project structure
+
+<!-- if:modulith -->
+The code is split into Spring Modulith modules: one top-level package per module under `{{package}}`.
+Other modules use only the types in a module's root package, or its application events. Inside each module
+the layout below applies.
+
+<!-- endif:modulith -->
+<!-- if:arch-clean -->
+Clean Architecture, one package per layer and one sub-package per feature:
+
+```text
+{{package}}
+├── domain/<feature>/           entities, value objects, domain events, repository ports
+├── application/<feature>/      use cases; depends only on domain
+├── infrastructure/<feature>/   adapters: repository implementations, persistence models, external clients
+├── infrastructure/config/      Spring configuration
+└── web/<feature>/              REST controllers, request/response DTOs
+```
+
+Dependencies point inwards: `web` and `infrastructure` → `application` → `domain`. `domain` depends on
+nothing.
+<!-- endif:arch-clean -->
+<!-- if:arch-layered -->
+Layered architecture:
+
+```text
+{{package}}
+├── web/          REST controllers, request/response DTOs
+├── service/      business logic, transactions
+├── repository/   Spring Data repositories
+├── domain/       entities
+└── config/       Spring configuration
+```
+
+Calls go one way: `web` → `service` → `repository`.
+<!-- endif:arch-layered -->
+<!-- if:cqrs -->
+
+CQRS: each feature splits writes and reads into `command/` (command records and their handlers) and `query/`
+(query records, handlers and read views). Both sides use the same database.
+<!-- endif:cqrs -->
+<!-- if:db -->
+
+## Database
+
+- The schema is managed by Liquibase. The master changelog is
+  `src/main/resources/db/changelog/db.changelog-master.xml`.
+- Every schema change is a new XML changeset in `src/main/resources/db/changelog/changes/`, included from the
+  master. A changeset that has already run is never edited.
+<!-- endif:db -->
+<!-- if:jpa -->
+- Hibernate runs with `spring.jpa.hibernate.ddl-auto=validate`: it checks the schema at startup and never
+  changes it.
+<!-- endif:jpa -->
+
+## Tests
+
+```bash
+./mvnw test
+```
+
+<!-- if:container-db -->
+Tests that use the database start {{database}} in Docker through Testcontainers (`TestcontainersConfiguration`).
+<!-- endif:container-db -->
+<!-- if:modulith -->
+`ModularityTests` checks the module boundaries.
+<!-- endif:modulith -->
+
+## Code style
+
+<!-- if:checkstyle -->
+- `checkstyle.xml` (project root) is checked during `./mvnw verify`; a violation breaks the build.
+  IntelliJ: install the CheckStyle-IDEA plugin and point it to `checkstyle.xml`. VS Code: install the
+  recommended extensions (`.vscode/extensions.json`).
+<!-- endif:checkstyle -->
+<!-- if:editorconfig -->
+- `.editorconfig` holds the formatting settings; IntelliJ reads it on its own, VS Code with the EditorConfig
+  extension.
+<!-- endif:editorconfig -->
+- `lombok.config` configures Lombok. Enable annotation processing in the IDE.
+
+## Configuration
+
+- All Spring configuration is in `src/main/resources/application.properties`.
+- Local overrides go in `application-local.properties` or `.env`. Both are git-ignored; share an `.env.example`
+  instead.

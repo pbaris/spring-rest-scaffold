@@ -25,7 +25,8 @@ If the user asks for a combination that is not allowed, explain why in one sente
 
 ## What each option adds
 
-- Always: `web, actuator, validation, lombok, springdoc-openapi` + `lombok.config`, `AGENTS.md`, `CLAUDE.md`.
+- Always: `web, actuator, validation, lombok, springdoc-openapi` + `lombok.config`, `AGENTS.md`, `CLAUDE.md`,
+  `README.md` (the chosen options, build/run, API, structure; nothing about AI tooling).
 - Database: driver + `data-jpa`/`data-jdbc` + `liquibase`. Non-embedded databases also get `testcontainers`
   (tests need Docker). Embedded: `h2`, `hsql`, `derby`.
 - Modulith: `modulith` + a `ModularityTests` test (you write it, see `modulith.md`).
