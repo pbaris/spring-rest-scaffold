@@ -93,6 +93,13 @@ from the local realm (`user` / `password`, audience `notes-service`) created and
 token got `401`; `/v3/api-docs` lists the bearer scheme. The OWASP review of the first build found nothing high
 and pinned the PostgreSQL image.
 
+## Gradle (2026-12-03)
+
+`claude -p`, Gradle (Kotlin DSL), `postgresql` + JPA, clean, CQRS: `./gradlew build` BUILD SUCCESSFUL (13 tests;
+rerun by hand with `--rerun-tasks`, `checkstyleMain` ran). Removing the Javadoc of the application class made
+`checkstyleMain` fail, so violations break the Gradle build as they do the Maven one. `README.md`, `AGENTS.md`
+and `ci.yml` use `./gradlew` only; `build/` and `.gradle/` are not committed.
+
 ## Still open
 
 - Oracle, SQL Server, DB2, MariaDB: not tested (large images). They may need similar type settings.

@@ -4,7 +4,7 @@ When to read this: the user chose `--arch clean`. With Modulith, apply this insi
 
 ## Layout
 
-One Maven module, layers as packages, organised by feature:
+One build module, layers as packages, organised by feature:
 
 ```
 com.acme.app

@@ -11,7 +11,7 @@ metadata:
 
 Create a new Spring Boot REST API that follows the user's standards. The rules end up **inside the project**
 (`AGENTS.md`, `checkstyle.xml`, `.editorconfig`, `lombok.config` in the root), so they keep applying after setup,
-for every IDE, the Maven build and every agent.
+for every IDE, the build (Maven or Gradle) and every agent.
 
 The scripts below live in this skill's directory. Call them by their full path inside it.
 Deterministic work is done by the scripts; you do the parts that need judgement (package layout, example code).
@@ -28,6 +28,7 @@ Read `references/options.md`. Every option below is the user's to set; never fix
 - Spring Security yes/no (no): OAuth2 resource server (JWT), Keycloak in `compose.yaml`
 - `.editorconfig`, checkstyle, OpenWiki, CI with GitHub Actions (all yes)
 - Spring Boot (latest stable 4.x, from the Initializr metadata) and Java (25)
+- build tool `maven`/`gradle` (`maven`); Gradle means the Kotlin DSL (`build.gradle.kts`)
 
 **Let the user click, not type.** Use your structured question tool (`AskUserQuestion` in Claude Code, the
 `question` tool in OpenCode, or your harness's equivalent). Put the default first and mark it "(Recommended)".
@@ -46,7 +47,8 @@ Ask in at most two calls of up to four questions each:
    - **CQRS**: no, yes. Only when database ≠ `none`; with no database, CQRS is no.
    - **Project files** (`multiSelect`): `.editorconfig`, checkstyle, OpenWiki, CI (GitHub Actions). Say that
      the user should tick the ones to keep and that the default is all four.
-   - **Versions**: "Spring Boot <latest> + Java 25" and "Change".
+   - **Versions and build**: "Spring Boot <latest> + Java 25, Maven", "Spring Boot <latest> + Java 25,
+     Gradle (Kotlin DSL)" and "Change".
 
 If the user picks "Change", ask only for those values in plain text, with the defaults shown.
 Fallback: if there is no such tool, ask everything in one message, with each option's choices and its default,
@@ -62,14 +64,18 @@ scripts/check-env.sh --java <java> --needs-docker <yes if the database is not no
 ```
 
 If it reports a problem, show it to the user and stop until it is fixed. A wrong JDK is the most common one:
-use the `JAVA_HOME` it suggests for every `./mvnw` call below.
+use the `JAVA_HOME` it suggests for every `./mvnw` or `./gradlew` call below.
+
+**Gradle:** the commands in this skill and its references are written for Maven. With `--build gradle`
+use `./gradlew build` for `./mvnw verify`, `./gradlew bootRun` for `./mvnw spring-boot:run` and
+`./gradlew bootTestRun` for `./mvnw spring-boot:test-run`. Dependencies go in `build.gradle.kts`.
 
 ## 3. Download the base project
 
 ```bash
 scripts/initializr.sh --out <dir> --group <g> --artifact <a> --name <n> --package <p> \
     --db <db> --access <access> --arch <arch> --cqrs <yes|no> --modulith <yes|no> \
-    --observability <yes|no> --security <yes|no> --java <v> [--boot <v>]
+    --observability <yes|no> --security <yes|no> --build <maven|gradle> --java <v> [--boot <v>]
 ```
 
 It refuses a non-empty target directory. Never delete the user's files to make it pass; ask for another directory.
@@ -82,7 +88,7 @@ scripts/apply-assets.sh --project <dir> --db <db> --access <access> --arch <arch
     --security <yes|no> [--no-checkstyle] [--no-editorconfig] [--no-openwiki] [--no-ci]
 ```
 
-This puts the rule files in the project root, adds checkstyle to `pom.xml`, renders `AGENTS.md` and a
+This puts the rule files in the project root, adds checkstyle to the build (`pom.xml` or `build.gradle.kts`), renders `AGENTS.md` and a
 `README.md` that describes the chosen options, fixes the Initializr code for checkstyle, and prepares Liquibase
 when there is a database. It also installs the OWASP checklist (`docs/security/owasp-checklist.md`) and the
 `owasp-review` project skill (`.agents/skills/`, linked from `.claude/skills/`), so every later review checks
@@ -113,11 +119,12 @@ layer. Keep it minimal: the example shows the structure, it is not business code
 ## 7. Verify
 
 ```bash
-cd <dir> && JAVA_HOME=<jdk> ./mvnw -B verify
+cd <dir> && JAVA_HOME=<jdk> ./mvnw -B verify     # Maven
+cd <dir> && JAVA_HOME=<jdk> ./gradlew build      # Gradle
 ```
 
-It must end with `BUILD SUCCESS`. Fix the code until it does. Never edit `checkstyle.xml`, never skip
-checks (`-Dcheckstyle.skip`, `-DskipTests`) and never report success without this output. If it cannot pass
+It must end with `BUILD SUCCESS` (Gradle: `BUILD SUCCESSFUL`). Fix the code until it does. Never edit `checkstyle.xml`, never skip
+checks (`-Dcheckstyle.skip`, `-DskipTests`, `-x test`) and never report success without this output. If it cannot pass
 because of the environment (e.g. no Docker), say so plainly.
 
 Then review the example against `docs/security/owasp-checklist.md` in the project, as the `owasp-review`

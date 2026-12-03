@@ -56,12 +56,12 @@ done
 
 # Container databases run locally with Docker Compose; Db2 (no Compose support) with Testcontainers.
 render_template "$R" arch-clean db container-db compose jpa > "$T/readme-compose" || fail "README render failed: compose"
-assert_contains "$T/readme-compose" '^\./mvnw spring-boot:run$'
+assert_contains "$T/readme-compose" '^\{\{run\}\}$'
 assert_contains "$T/readme-compose" 'compose\.yaml'
 assert_contains "$T/readme-compose" 'spring.docker.compose.enabled=false'
-assert_not_contains "$T/readme-compose" 'spring-boot:test-run'
+assert_not_contains "$T/readme-compose" '\{\{test_run\}\}'
 render_template "$R" arch-clean db container-db testcontainers-run jdbc > "$T/readme-tc" || fail "README render failed: no compose"
-assert_contains "$T/readme-tc" 'spring-boot:test-run'
+assert_contains "$T/readme-tc" '\{\{test_run\}\}'
 assert_not_contains "$T/readme-tc" 'compose\.yaml'
 render_template "$R" arch-clean nodb observability > "$T/readme-obs" || fail "README render failed: observability"
 assert_contains "$T/readme-obs" '^## Observability$'
@@ -89,6 +89,11 @@ assert_contains "$SR" 'SessionCreationPolicy.STATELESS'
 assert_contains "$SR" 'jwt\(\)'
 assert_contains "$SR" '@SecurityScheme'
 assert_contains "$SKILL_DIR/SKILL.md" 'references/security.md'
+
+# Build commands are placeholders: the same template serves Maven and Gradle.
+for f in "$R" "$SKILL_DIR/assets/AGENTS.md.tmpl" "$SKILL_DIR/assets/github/ci.yml.tmpl"; do
+    assert_not_contains "$f" 'mvnw|gradlew'
+done
 
 # --- The real AGENTS.md.tmpl ---
 TMPL="$SKILL_DIR/assets/AGENTS.md.tmpl"

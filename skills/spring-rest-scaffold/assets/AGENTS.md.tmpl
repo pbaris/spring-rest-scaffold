@@ -5,9 +5,9 @@ Read this file before you change code.
 
 ## Build and verify
 
-- Build tool: Maven (`./mvnw`). Java version: see `<java.version>` in `pom.xml`.
-- Run `./mvnw verify` before every commit. It must pass.
-- Never skip checks (`-DskipTests`, `-Dcheckstyle.skip`) to get a green build.
+- Build: {{build}}, file `{{build_file}}`. Java {{java}}: see {{java_where}}.
+- Run `{{verify}}` before every commit. It must pass.
+- Never skip tests or checkstyle (`-DskipTests`, `-Dcheckstyle.skip`, `-x test`) to get a green build.
 
 ## Architecture
 
@@ -99,7 +99,7 @@ application/<feature>/query/     GetNoteQuery (record) + GetNoteHandler
   `db.changelog-master.xml`. Changelogs are XML only. Never edit a changeset that has already been applied.
 - JPA runs with `spring.jpa.hibernate.ddl-auto=validate`: Hibernate checks the schema, it never changes it.
 - Tests against the database use Testcontainers when the database is not embedded (needs Docker).
-- If there is a `compose.yaml`, `./mvnw spring-boot:run` starts the database with Docker Compose. Keep its
+- If there is a `compose.yaml`, `{{run}}` starts the database with Docker Compose. Keep its
   image the same as in `TestcontainersConfiguration`. Its credentials are for local development only.
 
 <!-- endif:db -->

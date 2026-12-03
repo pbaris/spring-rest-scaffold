@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Puts the project rules in the root, so the IDE, Maven and agents see them,
+# Puts the project rules in the root, so the IDE, the build (Maven or Gradle) and agents see them,
 # and brings the Initializr code up to the standards (checkstyle).
 #
 # Usage:
@@ -31,10 +31,51 @@ while (( $# )); do
     esac
     shift 2 || die "missing value for $1"
 done
-[[ -f "$project/pom.xml" ]] || die "--project must point to a Maven project (no pom.xml in '$project')"
+pom="$project/pom.xml" gradle="$project/build.gradle.kts"
+if [[ -f "$pom" ]]; then build=maven
+elif [[ -f "$gradle" ]]; then build=gradle
+else die "--project must point to a Maven or Gradle (Kotlin DSL) project (no pom.xml or build.gradle.kts in '$project')"
+fi
 for v in db access arch cqrs modulith; do [[ -n "${!v}" ]] || die "--$v is required"; done
 [[ $observability == yes || $observability == no ]] || die "--observability must be yes or no"
 [[ $security == yes || $security == no ]] || die "--security must be yes or no"
+
+# --- The project's own values and build commands (Maven or Gradle) ---
+pom_value() { # TAG → first <TAG> of the project itself (not of <parent>)
+    awk -v tag="$1" '
+        /<parent>/ { inparent = 1 } /<\/parent>/ { inparent = 0; next }
+        !inparent && index($0, "<" tag ">") { sub(".*<" tag ">", ""); sub("</" tag ">.*", ""); print; exit }
+    ' "$pom"
+}
+kts_string() { # KEY → value of KEY = "value" in build.gradle.kts
+    sed -n "s/^$1 = \"\(.*\)\"\$/\1/p" "$gradle" | head -n1
+}
+if [[ $build == maven ]]; then
+    group=$(pom_value groupId) artifact=$(pom_value artifactId) name=$(pom_value name)
+    # Inside <parent> is the Spring Boot version.
+    boot=$(awk '/<parent>/,/<\/parent>/' "$pom" | sed -n 's:.*<version>\(.*\)</version>.*:\1:p' | head -n1)
+    java=$(sed -n 's:.*<java.version>\(.*\)</java.version>.*:\1:p' "$pom" | head -n1)
+    build_label="Maven (wrapper included)"
+    cmd_verify="./mvnw verify" cmd_verify_ci="./mvnw -B verify" cmd_test="./mvnw test"
+    cmd_run="./mvnw spring-boot:run" cmd_test_run="./mvnw spring-boot:test-run"
+    cmd_run_local="./mvnw spring-boot:run -Dspring-boot.run.profiles=local"
+    build_file=pom.xml java_where='`<java.version>` in `pom.xml`' ci_cache=maven
+else
+    group=$(kts_string group) name=$(kts_string description)
+    artifact=$(sed -n 's/^rootProject.name = "\(.*\)"$/\1/p' "$project/settings.gradle.kts" | head -n1)
+    boot=$(sed -n 's/.*id("org.springframework.boot") version "\(.*\)".*/\1/p' "$gradle" | head -n1)
+    java=$(sed -n 's/.*JavaLanguageVersion.of(\([0-9]*\)).*/\1/p' "$gradle" | head -n1)
+    build_label="Gradle (Kotlin DSL, wrapper included)"
+    cmd_verify="./gradlew build" cmd_verify_ci="./gradlew build" cmd_test="./gradlew test"
+    cmd_run="./gradlew bootRun" cmd_test_run="./gradlew bootTestRun"
+    cmd_run_local="./gradlew bootRun --args='--spring.profiles.active=local'"
+    build_file=build.gradle.kts java_where='the Java toolchain in `build.gradle.kts`' ci_cache=gradle
+fi
+name=${name:-$artifact}
+# Placeholders shared by AGENTS.md, README.md and the CI workflow.
+build_values=("build=$build_label" "verify=$cmd_verify" "verify_ci=$cmd_verify_ci" "test=$cmd_test" "run=$cmd_run"
+    "test_run=$cmd_test_run" "run_local=$cmd_run_local" "build_file=$build_file" "java_where=$java_where"
+    "ci_cache=$ci_cache")
 
 # install_file SOURCE RELATIVE_DEST: copies only when the file is missing.
 install_file() {
@@ -94,19 +135,27 @@ flags=("arch-$arch")
 [[ $openwiki == yes ]] && flags+=(openwiki)
 [[ $observability == yes ]] && flags+=(observability)
 [[ $security == yes ]] && flags+=(security)
-rendered=$(mktemp); trap 'rm -f "$rendered"' EXIT
+rendered=$(mktemp); agents=$(mktemp); trap 'rm -f "$rendered" "$agents"' EXIT
 render_template "$assets/AGENTS.md.tmpl" "${flags[@]}" > "$rendered"
-install_file "$rendered" AGENTS.md
+fill_placeholders "$rendered" "java=$java" "${build_values[@]}" > "$agents"
+install_file "$agents" AGENTS.md
 
-# --- 3. Checkstyle in the Maven build (once) ---
-pom="$project/pom.xml"
-if [[ $checkstyle == yes ]] && ! grep -q '<artifactId>maven-checkstyle-plugin</artifactId>' "$pom"; then
+# --- 3. Checkstyle in the build (once) ---
+if [[ $build == maven && $checkstyle == yes ]] && ! grep -q '<artifactId>maven-checkstyle-plugin</artifactId>' "$pom"; then
     awk -v snippet="$assets/pom/checkstyle-plugin.xml" '
         !done && /<\/plugins>/ { while ((getline line < snippet) > 0) print line; done = 1 }
         { print }
     ' "$pom" > "$pom.tmp" && mv "$pom.tmp" "$pom"
     grep -q 'maven-checkstyle-plugin' "$pom" || die "could not add checkstyle plugin (no </plugins> in pom.xml)"
     echo "added: maven-checkstyle-plugin to pom.xml"
+fi
+if [[ $build == gradle && $checkstyle == yes ]] && ! grep -q '^checkstyle {' "$gradle"; then
+    # The checkstyle plugin goes first in plugins { }, its settings at the end of the file.
+    awk '{ print } !done && /^plugins \{$/ { print "    checkstyle"; done = 1 }' "$gradle" > "$gradle.tmp" &&
+        mv "$gradle.tmp" "$gradle"
+    cat "$assets/gradle/checkstyle.gradle.kts" >> "$gradle"
+    grep -q '^    checkstyle$' "$gradle" || die "could not add checkstyle plugin (no plugins { } in build.gradle.kts)"
+    echo "added: checkstyle to build.gradle.kts"
 fi
 
 # Portable tools only from here on (no grep -P, sed -i): it must run on macOS too.
@@ -117,11 +166,9 @@ while IFS= read -r -d '' f; do
     if grep -q "$tab" "$f"; then
         expand -t 4 "$f" > "$f.tmp" && mv "$f.tmp" "$f"
     fi
-done < <(find "$project/src" -name '*.java' -print0)
+done < <(find "$project/src" -name '*.java' -print0; find "$project" -maxdepth 1 -name '*.gradle.kts' -print0)
 
 # --- 5. Javadoc on the *Application class (MissingJavadocType) ---
-name=$(sed -n 's:.*<name>\(.*\)</name>.*:\1:p' "$pom" | head -n1)
-name=${name:-$(basename "$project")}
 while IFS= read -r -d '' app; do
     grep -q '^@SpringBootApplication' "$app" || continue
     if ! grep -q '^/\*\*' "$app"; then
@@ -133,15 +180,6 @@ while IFS= read -r -d '' app; do
 done < <(find "$project/src/main/java" -name '*.java' -print0)
 
 # --- 5b. README.md: the chosen options, for people (no AI tooling in it) ---
-# Values outside <parent> are the project's own; inside <parent> is the Spring Boot version.
-pom_value() { # TAG → first <TAG> of the project itself (not of <parent>)
-    awk -v tag="$1" '
-        /<parent>/ { inparent = 1 } /<\/parent>/ { inparent = 0; next }
-        !inparent && index($0, "<" tag ">") { sub(".*<" tag ">", ""); sub("</" tag ">.*", ""); print; exit }
-    ' "$pom"
-}
-boot=$(awk '/<parent>/,/<\/parent>/' "$pom" | sed -n 's:.*<version>\(.*\)</version>.*:\1:p' | head -n1)
-java=$(sed -n 's:.*<java.version>\(.*\)</java.version>.*:\1:p' "$pom" | head -n1)
 app=$(grep -rl '^@SpringBootApplication' "$project/src/main/java" | head -n1)
 package=$(sed -n 's/^package \(.*\);/\1/p' "$app" | head -n1)
 
@@ -175,15 +213,15 @@ fi
 readme_tmpl=$(mktemp); readme=$(mktemp); workflow=$(mktemp)
 trap 'rm -f "$rendered" "$readme_tmpl" "$readme" "$workflow"' EXIT
 render_template "$assets/README.md.tmpl" "${readme_flags[@]}" > "$readme_tmpl"
-fill_placeholders "$readme_tmpl" "name=$name" "boot=$boot" "java=$java" "group=$(pom_value groupId)" \
-    "artifact=$(pom_value artifactId)" "package=$package" "database=$db_label" "access=$access_label" \
+fill_placeholders "$readme_tmpl" "name=$name" "boot=$boot" "java=$java" "group=$group" \
+    "artifact=$artifact" "package=$package" "database=$db_label" "access=$access_label" \
     "migrations=$migrations" "architecture=$arch_label" "modulith=$(yes_no "$modulith")" \
-    "cqrs=$(yes_no "$cqrs")" > "$readme"
+    "cqrs=$(yes_no "$cqrs")" "${build_values[@]}" > "$readme"
 install_file "$readme" README.md
 
-# --- 5c. CI: GitHub Actions runs ./mvnw verify with the project's Java ---
+# --- 5c. CI: GitHub Actions runs the build with the project's Java ---
 if [[ $ci == yes ]]; then
-    fill_placeholders "$assets/github/ci.yml.tmpl" "java=$java" > "$workflow"
+    fill_placeholders "$assets/github/ci.yml.tmpl" "java=$java" "${build_values[@]}" > "$workflow"
     install_file "$workflow" .github/workflows/ci.yml
 fi
 
@@ -277,7 +315,6 @@ done < <(find "$project/src/test" -name TestcontainersConfiguration.java -print0
 
 # --- 9. Spring Security: JWT resource server, Keycloak in compose.yaml for local runs ---
 if [[ $security == yes ]]; then
-    artifact=$(pom_value artifactId)
     issuer="http://localhost:8180/realms/$artifact"
     props="$project/src/main/resources/application.properties"
     if ! grep -q '^spring.security.oauth2.resourceserver.jwt.issuer-uri=' "$props" 2>/dev/null; then

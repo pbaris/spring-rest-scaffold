@@ -61,4 +61,16 @@ assert_no_file "$T/g/src/main/java/com/acme/demoapp"
 bash "$I" --out "$T/h" "${common[@]}" --name 'Order Service & Co' >/dev/null || fail "name with spaces failed"
 assert_contains "$T/h/pom.xml" '<name>Order Service &amp; Co</name>'
 
+# 9. Gradle (Kotlin DSL): the name goes into description, Gradle has no project name of its own
+bash "$I" --out "$T/i" "${common[@]}" --build gradle --name 'Order Service' --db postgresql --access jpa >/dev/null ||
+    fail "gradle scaffold failed"
+assert_file "$T/i/build.gradle.kts"
+assert_file "$T/i/gradlew"
+assert_no_file "$T/i/pom.xml"
+assert_contains "$T/i/build.gradle.kts" 'JavaLanguageVersion.of\(25\)'
+assert_contains "$T/i/build.gradle.kts" '^description = "Order Service"$'
+assert_contains "$T/i/build.gradle.kts" 'spring-boot-docker-compose'
+assert_contains "$T/i/settings.gradle.kts" 'rootProject.name = "demo-app"'
+assert_fails bash "$I" --out "$T/j" "${common[@]}" --build ant
+
 finish

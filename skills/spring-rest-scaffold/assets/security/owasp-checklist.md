@@ -37,7 +37,7 @@ It covers the [OWASP Top 10:2025](https://top10.owasp.org/2025/) and the
   parent where possible.
 - No milestone, snapshot or abandoned library without a reason written in the pull request.
 - Known vulnerabilities in dependencies are checked (e.g. GitHub Dependabot or OWASP Dependency-Check).
-- The Maven wrapper and plugins come from trusted sources; no downloads of scripts or jars in the build.
+- The Maven or Gradle wrapper and the build plugins come from trusted sources; no downloads of scripts or jars in the build.
 
 ### A04:2025 - Cryptographic Failures
 

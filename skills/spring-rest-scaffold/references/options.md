@@ -23,7 +23,8 @@ When to read this: before asking the user for options (step 1) and before callin
 | `.editorconfig` | yes / no | yes | |
 | checkstyle | yes / no | yes | |
 | OpenWiki | yes / no | yes | |
-| CI (GitHub Actions) | yes / no | yes | `.github/workflows/ci.yml` runs `./mvnw -B verify` |
+| CI (GitHub Actions) | yes / no | yes | `.github/workflows/ci.yml` runs `./mvnw -B verify` or `./gradlew build` |
+| build tool | `maven` / `gradle` | `maven` | `gradle` = Kotlin DSL (`build.gradle.kts`) |
 
 If the user asks for a combination that is not allowed, explain why in one sentence and ask again.
 
@@ -51,10 +52,11 @@ If the user asks for a combination that is not allowed, explain why in one sente
 scripts/check-env.sh --java 25 --needs-docker yes|no
 scripts/initializr.sh --out DIR --group G --artifact A [--name N] [--package P] [--boot V] [--java 25] \
     [--db none] [--access none|jpa|jdbc] [--arch clean|layered] [--cqrs yes|no] [--modulith yes|no] \
-    [--observability yes|no] [--security yes|no]
+    [--observability yes|no] [--security yes|no] [--build maven|gradle]
 scripts/apply-assets.sh --project DIR --db X --access Y --arch Z --cqrs yes|no --modulith yes|no \
     [--observability yes|no] [--security yes|no] [--no-checkstyle] [--no-editorconfig] [--no-openwiki] [--no-ci]
 ```
 
+`apply-assets.sh` finds the build tool itself (`pom.xml` or `build.gradle.kts`).
 `--access` is `none` when `--db none`. Pass the same option values to both scripts.
 `--needs-docker yes` when the database is not `none` and not embedded.

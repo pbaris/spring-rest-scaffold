@@ -268,3 +268,6 @@ In detail:
   `apply-assets.sh` sets `issuer-uri` and `audiences`, adds Keycloak 26.8.2 to `compose.yaml` and a realm
   with a client, an audience mapper and a test user. The agent writes `SecurityConfig`, the OpenAPI bearer
   scheme and MockMvc tests with `jwt()` from `references/security.md`.
+- New option build tool (`--build maven|gradle`, default `maven`): Gradle uses the Kotlin DSL. `apply-assets.sh`
+  finds the build file itself, adds checkstyle to `build.gradle.kts` (main sources only, `maxWarnings = 0`) and
+  fills the build commands into `AGENTS.md`, `README.md` and the CI workflow.

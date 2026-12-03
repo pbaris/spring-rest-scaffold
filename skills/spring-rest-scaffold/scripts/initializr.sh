@@ -6,7 +6,7 @@
 #   initializr.sh --out DIR --group G --artifact A [--name N] [--package P]
 #                 [--boot V] [--java 25] [--db none] [--access none|jpa|jdbc]
 #                 [--arch clean] [--cqrs no] [--modulith no] [--observability no]
-#                 [--security no]
+#                 [--security no] [--build maven|gradle]
 #
 # At the end it prints: deps=<list> boot=<v> java=<v>
 # On failure it leaves nothing in DIR.
@@ -16,7 +16,7 @@ source "$here/lib/options.sh"
 
 INITIALIZR="${INITIALIZR_URL:-https://start.spring.io}"
 out="" group="" artifact="" name="" package="" boot="" java=25
-db=none access="" arch=clean cqrs=no modulith=no observability=no security=no
+db=none access="" arch=clean cqrs=no modulith=no observability=no security=no build=maven
 
 die() { echo "error: $*" >&2; exit 1; }
 
@@ -27,6 +27,7 @@ while (( $# )); do
         --java) java=$2 ;; --db) db=$2 ;; --access) access=$2 ;;
         --arch) arch=$2 ;; --cqrs) cqrs=$2 ;; --modulith) modulith=$2 ;;
         --observability) observability=$2 ;; --security) security=$2 ;;
+        --build) build=$2 ;;
         *) die "unknown option: $1" ;;
     esac
     shift 2 || die "missing value for $1"
@@ -34,6 +35,11 @@ done
 
 [[ -n "$out" && -n "$group" && -n "$artifact" ]] || die "--out, --group and --artifact are required"
 # Default access: jpa when there is a database, none when there is not.
+case $build in
+    maven) type=maven-project ;;
+    gradle) type=gradle-project-kotlin ;;   # Kotlin DSL: build.gradle.kts
+    *) die "--build must be maven or gradle" ;;
+esac
 [[ -n "$access" ]] || { [[ "$db" == none ]] && access=none || access=jpa; }
 validate_options "$db" "$access" "$arch" "$cqrs" "$modulith" "$observability" "$security" || exit 1
 
@@ -58,7 +64,8 @@ fi
 
 # --data-urlencode, not -d: a value with spaces or '&' (e.g. the name) must reach Initializr unchanged.
 params=()
-for kv in type=maven-project language=java packaging=jar "bootVersion=$boot" "javaVersion=$java" \
+# Gradle has no project name: Initializr puts the name in description instead (Maven keeps it in <name>).
+for kv in "type=$type" "description=$name" language=java packaging=jar "bootVersion=$boot" "javaVersion=$java" \
     "groupId=$group" "artifactId=$artifact" "name=$name" "packageName=$package" "dependencies=$deps"; do
     params+=(--data-urlencode "$kv")
 done

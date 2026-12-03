@@ -5,3 +5,8 @@ mvnw.cmd
 *.log
 .idea/
 .vscode/
+build/
+.gradle/
+gradle/
+gradlew
+gradlew.bat

@@ -24,6 +24,6 @@ jobs:
         with:
           distribution: temurin
           java-version: '{{java}}'
-          cache: maven
+          cache: {{ci_cache}}
       - name: Build and test
-        run: ./mvnw -B verify
+        run: {{verify_ci}}

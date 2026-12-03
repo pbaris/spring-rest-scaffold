@@ -11,7 +11,7 @@ The checklist is `docs/security/owasp-checklist.md` in the project root. Read it
 
 1. Find the scope: the diff of the change (`git diff`, the pull request) or the whole code base if asked.
    Read the changed files and the code they call, and the configuration
-   (`src/main/resources/application*.properties`, `pom.xml`).
+   (`src/main/resources/application*.properties`, `pom.xml` or `build.gradle.kts`).
 2. Go through **all 20 items** of the checklist in order: A01 to A10, then API1 to API10.
    Do not skip an item because the change looks unrelated; say why it does not apply.
 3. For each item write one line or a short block:
@@ -19,7 +19,8 @@ The checklist is `docs/security/owasp-checklist.md` in the project root. Read it
    - **OK**: what you checked.
    - **Not applicable**: the reason.
 4. Put the findings first, highest severity first, then the full list of 20 items.
-5. If you are allowed to change code, fix the high findings, run `./mvnw verify` and check again.
+5. If you are allowed to change code, fix the high findings, run the build (`./mvnw verify` or
+   `./gradlew build`, see `AGENTS.md`) and check again.
 
 ## Report format
 

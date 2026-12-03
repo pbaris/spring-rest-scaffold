@@ -217,6 +217,41 @@ assert_eq 1 "$(grep -c '^spring.security.oauth2.resourceserver.jwt.issuer-uri=' 
 (cd "$h" && JAVA_HOME="$jdk" ./mvnw -q -B verify > "$T/h.log" 2>&1) ||
     { fail "security verify failed"; grep -E 'ERROR\]|Caused by' "$T/h.log" | head -5; }
 
+# --- Scenario I: Gradle (Kotlin DSL) + PostgreSQL + JPA → same rules, Gradle commands everywhere ---
+k="$T/i"
+bash "$S/initializr.sh" --out "$k" --group com.acme --artifact demo --name 'Demo Service' --build gradle \
+    --db postgresql --access jpa >/dev/null || fail "initializr failed (i)"
+bash "$S/apply-assets.sh" --project "$k" --db postgresql --access jpa --arch clean --cqrs no --modulith no >/dev/null ||
+    fail "apply-assets failed (i)"
+kb="$k/build.gradle.kts"
+assert_contains "$kb" '^    checkstyle$'
+assert_contains "$kb" 'configFile = file\("checkstyle.xml"\)'
+assert_contains "$kb" 'maxWarnings = 0'
+assert_not_contains "$kb" "$(printf '\t')"
+for f in README.md AGENTS.md .github/workflows/ci.yml; do
+    assert_not_contains "$k/$f" 'mvnw|pom\.xml|\{\{[a-z_]+\}\}'
+done
+assert_contains "$k/README.md" '^# Demo Service$'
+assert_contains "$k/README.md" '^\| Build \| Gradle \(Kotlin DSL, wrapper included\) \|$'
+assert_contains "$k/README.md" '^\| Spring Boot \| 4\.'
+assert_contains "$k/README.md" '^\| Java \| 25 \|$'
+assert_contains "$k/README.md" '^\| Group / artifact \| `com.acme` / `demo` \|$'
+assert_contains "$k/README.md" '^\./gradlew build$'
+assert_contains "$k/README.md" '^\./gradlew bootRun$'
+assert_contains "$k/AGENTS.md" '\./gradlew build'
+assert_contains "$k/.github/workflows/ci.yml" 'run: \./gradlew build'
+assert_contains "$k/.github/workflows/ci.yml" 'cache: gradle'
+assert_contains "$p/README.md" '^\| Build \| Maven \(wrapper included\) \|$'
+bash "$S/apply-assets.sh" --project "$k" --db postgresql --access jpa --arch clean --cqrs no --modulith no >/dev/null ||
+    fail "second run failed (i)"
+assert_eq 1 "$(grep -c '^checkstyle {' "$kb")" "checkstyle block once"
+if docker info >/dev/null 2>&1; then
+    (cd "$k" && JAVA_HOME="$jdk" ./gradlew -q build > "$T/i.log" 2>&1) ||
+        { fail "gradle build failed"; grep -iE 'error|failed|warning' "$T/i.log" | head -8; }
+else
+    echo "note: docker not running, skipped gradle build"
+fi
+
 # --- An existing file with different content is not replaced ---
 echo "root = true" > "$q/.editorconfig"
 out=$(bash "$S/apply-assets.sh" --project "$q" "${opts[@]}" --no-checkstyle --no-openwiki --no-ci)

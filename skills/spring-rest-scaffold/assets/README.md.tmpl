@@ -8,7 +8,7 @@ REST API built with Spring Boot {{boot}} and Java {{java}}.
 |---|---|
 | Spring Boot | {{boot}} |
 | Java | {{java}} |
-| Build | Maven (wrapper included) |
+| Build | {{build}} |
 | Group / artifact | `{{group}}` / `{{artifact}}` |
 | Base package | `{{package}}` |
 | Database | {{database}} |
@@ -38,26 +38,26 @@ Requirements:
 Build and run all checks:
 
 ```bash
-./mvnw verify
+{{verify}}
 ```
 
 Run the application:
 
 <!-- if:nodb -->
 ```bash
-./mvnw spring-boot:run
+{{run}}
 ```
 <!-- endif:nodb -->
 <!-- if:embedded-db -->
 ```bash
-./mvnw spring-boot:run
+{{run}}
 ```
 
 The embedded {{database}} database runs inside the application. By default its data is lost on restart.
 <!-- endif:embedded-db -->
 <!-- if:compose -->
 ```bash
-./mvnw spring-boot:run
+{{run}}
 ```
 
 This starts {{database}} from `compose.yaml` with Docker Compose and connects the application to it, so no
@@ -68,12 +68,12 @@ To use your own database instead, put the `spring.datasource.*` properties and
 `spring.docker.compose.enabled=false` in `src/main/resources/application-local.properties` and run:
 
 ```bash
-./mvnw spring-boot:run -Dspring-boot.run.profiles=local
+{{run_local}}
 ```
 <!-- endif:compose -->
 <!-- if:testcontainers-run -->
 ```bash
-./mvnw spring-boot:test-run
+{{test_run}}
 ```
 
 This starts the application with {{database}} in a Docker container (Testcontainers), so no local database is
@@ -81,7 +81,7 @@ needed. To use your own database instead, put the `spring.datasource.*` properti
 `src/main/resources/application-local.properties` and run:
 
 ```bash
-./mvnw spring-boot:run -Dspring-boot.run.profiles=local
+{{run_local}}
 ```
 <!-- endif:testcontainers-run -->
 
@@ -154,7 +154,7 @@ CQRS: each feature splits writes and reads into `command/` (command records and 
 ## Tests
 
 ```bash
-./mvnw test
+{{test}}
 ```
 
 <!-- if:container-db -->
@@ -167,7 +167,7 @@ Tests that use the database start {{database}} in Docker through Testcontainers 
 ## Code style
 
 <!-- if:checkstyle -->
-- `checkstyle.xml` (project root) is checked during `./mvnw verify`; a violation breaks the build.
+- `checkstyle.xml` (project root) is checked during `{{verify}}`; a violation breaks the build.
   IntelliJ: install the CheckStyle-IDEA plugin and point it to `checkstyle.xml`. VS Code: install the
   recommended extensions (`.vscode/extensions.json`).
 <!-- endif:checkstyle -->
@@ -195,7 +195,7 @@ The checklist is in [`docs/security/owasp-checklist.md`](docs/security/owasp-che
 Every endpoint needs a JWT bearer token (OAuth2 resource server), except `/actuator/health`, Swagger UI and the
 API docs. The rules are in `SecurityConfig`.
 
-Locally, `./mvnw spring-boot:run` starts Keycloak from `compose.yaml` at http://localhost:8180 (admin console:
+Locally, `{{run}}` starts Keycloak from `compose.yaml` at http://localhost:8180 (admin console:
 `admin` / `admin`). It imports `keycloak/{{artifact}}-realm.json`: realm `{{artifact}}`, client
 `{{artifact}}-client` and the test user `user` / `password`. Get a token and call the API:
 
@@ -215,7 +215,7 @@ development only. In other environments set `SPRING_SECURITY_OAUTH2_RESOURCESERV
 
 - Metrics: Micrometer with Prometheus, at http://localhost:8080/actuator/prometheus.
 - Traces: OpenTelemetry, exported over OTLP. Log lines carry the trace and span ids.
-- `./mvnw spring-boot:run` also starts Grafana (`grafana/otel-lgtm` in `compose.yaml`) and sends it the
+- `{{run}}` also starts Grafana (`grafana/otel-lgtm` in `compose.yaml`) and sends it the
   traces (Tempo) and, every minute, the metrics (Prometheus) over OTLP. Open Grafana at http://localhost:3000
   (user `admin`, password `admin`; local only).
 - Every request is traced (`management.tracing.sampling.probability=1.0`). Use a lower value in production.
@@ -225,7 +225,7 @@ development only. In other environments set `SPRING_SECURITY_OAUTH2_RESOURCESERV
 
 ## Continuous integration
 
-GitHub Actions (`.github/workflows/ci.yml`) runs `./mvnw -B verify` on every push to `main` and on every pull
+GitHub Actions (`.github/workflows/ci.yml`) runs `{{verify_ci}}` on every push to `main` and on every pull
 request: the same build, tests and checks as on your machine. A pull request should not be merged while it
 fails.
 <!-- endif:ci -->

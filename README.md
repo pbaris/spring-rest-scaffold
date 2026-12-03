@@ -100,6 +100,7 @@ The agent asks for these when it starts. Every option can be changed; the defaul
 | package | Java package | groupId + artifactId, without hyphens, lowercase | |
 | Spring Boot | the versions start.spring.io offers | latest stable 4.x | |
 | Java | 25 or newer | `25` | the JDK used for the build must be at least this |
+| Build tool | `maven`, `gradle` | `maven` | `gradle` means the Kotlin DSL (`build.gradle.kts`); commands, checkstyle and CI follow the choice |
 | Database | `none`, `postgresql`, `mysql`, `mariadb`, `sqlserver`, `oracle`, `db2`, `h2`, `hsql`, `derby` | `none` | non-embedded databases need Docker for tests; Liquibase is added with any database |
 | Data access | `jpa`, `jdbc` | `jpa` | only with a database |
 | Spring Modulith | yes / no | no | |
@@ -108,7 +109,7 @@ The agent asks for these when it starts. Every option can be changed; the defaul
 | Spring Security | yes / no | no | OAuth2 resource server (JWT bearer tokens); Keycloak with a test realm and user through Docker Compose |
 | Observability | yes / no | no | Prometheus metrics at `/actuator/prometheus`, OpenTelemetry traces, Grafana at `localhost:3000` through Docker Compose |
 | `.editorconfig` | yes / no | yes | |
-| Checkstyle | yes / no | yes | `checkstyle.xml` in the root, checked by `./mvnw verify` |
+| Checkstyle | yes / no | yes | `checkstyle.xml` in the root, checked by `./mvnw verify` or `./gradlew build` |
 | OpenWiki | yes / no | yes | `openwiki/INSTRUCTIONS.md` and `.openwikiignore` for the project docs |
 | CI | yes / no | yes | GitHub Actions workflow that runs `./mvnw -B verify` on every push to `main` and every pull request |
 
@@ -148,7 +149,7 @@ For portability, the frontmatter has only the fields of the shared spec (`name`,
 | `docs/security/owasp-checklist.md` | people and agents: OWASP Top 10:2025 and API Security Top 10:2023, checked in every code review |
 | `.agents/skills/owasp-review/` | OpenCode, Codex; `.claude/skills/owasp-review` links to it for Claude Code |
 | `CLAUDE.md` | Claude Code; it holds only `@AGENTS.md` |
-| `checkstyle.xml` | Maven (breaks the build), IntelliJ (CheckStyle-IDEA), VS Code (Checkstyle for Java) |
+| `checkstyle.xml` | Maven or Gradle (breaks the build), IntelliJ (CheckStyle-IDEA), VS Code (Checkstyle for Java) |
 | `.editorconfig` | IntelliJ (built in), VS Code (EditorConfig extension) |
 | `lombok.config` | the Lombok compiler |
 | `.gitignore` | Git: personal settings, secrets, logs and build output stay local; rules and docs are shared |
@@ -164,7 +165,7 @@ The project is meant for teams, so the `.gitignore` separates shared files from 
 
 | In Git | Ignored |
 |---|---|
-| `AGENTS.md`, `CLAUDE.md`, `checkstyle.xml`, `.editorconfig`, `lombok.config` | `target/`, `HELP.md`, `.idea/`, logs, OS files |
+| `AGENTS.md`, `CLAUDE.md`, `checkstyle.xml`, `.editorconfig`, `lombok.config` | `target/` or `build/` and `.gradle/`, `HELP.md`, `.idea/`, logs, OS files |
 | `.vscode/settings.json`, `.vscode/extensions.json` | the rest of `.vscode/` (launch configs, personal settings) |
 | `openwiki/` with `.claims/`, `.page-manifest.json`, `.last-update.json` | `openwiki/.run.json` (checkpoint of a running generation) |
 | `.claude/` and `.agents/` (shared agent settings and project skills) | `.claude/settings.local.json`, `CLAUDE.local.md`, `.superpowers/` |
@@ -190,7 +191,7 @@ Example: an option "Flyway instead of Liquibase".
 
 ```bash
 tests/run.sh --offline     # fast, no network
-tests/run.sh               # everything: downloads projects and runs Maven
+tests/run.sh               # everything: downloads projects and runs Maven and Gradle
 ```
 
 The network tests need JDK 25: set `JAVA25_HOME`, otherwise it is found through sdkman. They also need Docker
