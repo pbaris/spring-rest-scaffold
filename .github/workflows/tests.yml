@@ -1,0 +1,36 @@
+# Runs the whole test suite (tests/run.sh) on every push and pull request.
+# The suite downloads projects from start.spring.io, builds them with JDK 25 and runs their tests with
+# Testcontainers on the runner's Docker engine.
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  suite:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+      # Maven downloads of the generated projects; their pom.xml files are not in the repository.
+      - uses: actions/cache@v6
+        with:
+          path: ~/.m2/repository
+          key: m2-${{ hashFiles('skills/spring-rest-scaffold/scripts/**') }}
+          restore-keys: m2-
+      - name: Run the test suite
+        run: JAVA25_HOME="$JAVA_HOME" bash tests/run.sh

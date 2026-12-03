@@ -193,6 +193,10 @@ tests/run.sh --offline     # fast, no network
 tests/run.sh               # everything: downloads projects and runs Maven
 ```
 
-The network tests need JDK 25: set `JAVA25_HOME`, otherwise it is found through sdkman.
+The network tests need JDK 25: set `JAVA25_HOME`, otherwise it is found through sdkman. They also need Docker
+(Testcontainers).
+
+GitHub Actions (`.github/workflows/tests.yml`) runs the whole suite on every push to `main` and every pull
+request, on Ubuntu with JDK 25 and Docker. It can also be started by hand from the Actions tab.
 `tests/test_references.sh` checks that every Java example in the references passes checkstyle, because the
 agent copies them. `tests/test_english.sh` keeps the repo in English.
