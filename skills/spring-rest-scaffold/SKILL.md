@@ -20,7 +20,7 @@ Deterministic work is done by the scripts; you do the parts that need judgement 
 
 Read `references/options.md`. Every option below is the user's to set; never fix one silently.
 
-- target directory, groupId (`com.example`), artifactId
+- target directory (the current folder if it is empty, otherwise `./<artifactId>`), groupId (`com.example`), artifactId
 - name (default: artifactId) and package (default: groupId + artifactId without hyphens, lowercase)
 - database (`none`) and, if any, data access `jpa`/`jdbc` (`jpa`)
 - Spring Modulith yes/no (no), architecture `clean`/`layered` (`clean`), CQRS yes/no (no)

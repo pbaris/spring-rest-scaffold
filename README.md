@@ -93,7 +93,7 @@ The agent asks for these when it starts. Every option can be changed; the defaul
 
 | Option | Values | Default | Notes |
 |---|---|---|---|
-| Target directory | a folder | the current folder, if empty | must be empty or missing |
+| Target directory | a folder | the current folder if empty, otherwise `./<artifactId>` | must be empty or missing |
 | groupId | free text | `com.example` | |
 | artifactId | lowercase letters, digits, hyphens | asked | |
 | name | free text | = artifactId | |
