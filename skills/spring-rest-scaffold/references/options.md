@@ -18,6 +18,7 @@ When to read this: before asking the user for options (step 1) and before callin
 | Spring Modulith | yes / no | no | |
 | architecture | `clean` / `layered` | `clean` | with Modulith it applies **inside each module** |
 | CQRS | yes / no | no | **not allowed** when database = none |
+| Observability | yes / no | no | Prometheus metrics, OpenTelemetry traces, Grafana LGTM in `compose.yaml` |
 | `.editorconfig` | yes / no | yes | |
 | checkstyle | yes / no | yes | |
 | OpenWiki | yes / no | yes | |
@@ -35,15 +36,19 @@ If the user asks for a combination that is not allowed, explain why in one sente
   `oracle` also get `docker-compose` (Initializr writes `compose.yaml`), so `spring-boot:run` starts the
   database locally; `db2` has no Compose support and runs with `spring-boot:test-run`.
 - Modulith: `modulith` + a `ModularityTests` test (you write it, see `modulith.md`).
+- Observability: `prometheus`, `opentelemetry`, `docker-compose` (Initializr adds `grafana/otel-lgtm` to
+  `compose.yaml`). `apply-assets.sh` exposes `health,prometheus`, samples every trace locally and removes the
+  Grafana container from `TestcontainersConfiguration`, so tests do not start it.
 
 ## Script flags
 
 ```bash
 scripts/check-env.sh --java 25 --needs-docker yes|no
 scripts/initializr.sh --out DIR --group G --artifact A [--name N] [--package P] [--boot V] [--java 25] \
-    [--db none] [--access none|jpa|jdbc] [--arch clean|layered] [--cqrs yes|no] [--modulith yes|no]
+    [--db none] [--access none|jpa|jdbc] [--arch clean|layered] [--cqrs yes|no] [--modulith yes|no] \
+    [--observability yes|no]
 scripts/apply-assets.sh --project DIR --db X --access Y --arch Z --cqrs yes|no --modulith yes|no \
-    [--no-checkstyle] [--no-editorconfig] [--no-openwiki] [--no-ci]
+    [--observability yes|no] [--no-checkstyle] [--no-editorconfig] [--no-openwiki] [--no-ci]
 ```
 
 `--access` is `none` when `--db none`. Pass the same option values to both scripts.

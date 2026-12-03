@@ -105,6 +105,7 @@ The agent asks for these when it starts. Every option can be changed; the defaul
 | Spring Modulith | yes / no | no | |
 | Architecture | `clean`, `layered` | `clean` | with Modulith it applies inside each module |
 | CQRS | yes / no | no | only with a database |
+| Observability | yes / no | no | Prometheus metrics at `/actuator/prometheus`, OpenTelemetry traces, Grafana at `localhost:3000` through Docker Compose |
 | `.editorconfig` | yes / no | yes | |
 | Checkstyle | yes / no | yes | `checkstyle.xml` in the root, checked by `./mvnw verify` |
 | OpenWiki | yes / no | yes | `openwiki/INSTRUCTIONS.md` and `.openwikiignore` for the project docs |

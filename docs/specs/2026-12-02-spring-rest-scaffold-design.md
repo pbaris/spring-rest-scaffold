@@ -261,3 +261,6 @@ In detail:
 - Non-embedded databases with Docker Compose support (PostgreSQL, MySQL, MariaDB, SQL Server, Oracle) get
   Initializr's `docker-compose` dependency and `compose.yaml`: `./mvnw spring-boot:run` starts the database.
   Db2 keeps `spring-boot:test-run` (Testcontainers), because Spring Boot has no Compose support for it.
+- New option Observability (default no, `--observability yes`): Prometheus metrics, OpenTelemetry traces and
+  the Grafana LGTM stack in `compose.yaml` for local runs. It is removed from `TestcontainersConfiguration`
+  (a 3.8 GB image that would start in every test run). Step 1 asks it with Spring Modulith as "Features".

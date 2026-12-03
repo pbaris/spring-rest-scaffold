@@ -188,6 +188,18 @@ Tests that use the database start {{database}} in Docker through Testcontainers 
 Every code review checks the [OWASP Top 10:2025](https://top10.owasp.org/2025/) and the
 [OWASP API Security Top 10:2023](https://api-security.owasp.org/editions/2023/en/0x11-t10/), all 20 items.
 The checklist is in [`docs/security/owasp-checklist.md`](docs/security/owasp-checklist.md).
+<!-- if:observability -->
+
+## Observability
+
+- Metrics: Micrometer with Prometheus, at http://localhost:8080/actuator/prometheus.
+- Traces: OpenTelemetry, exported over OTLP. Log lines carry the trace and span ids.
+- `./mvnw spring-boot:run` also starts Grafana (`grafana/otel-lgtm` in `compose.yaml`) and sends it the
+  traces (Tempo) and, every minute, the metrics (Prometheus) over OTLP. Open Grafana at http://localhost:3000
+  (user `admin`, password `admin`; local only).
+- Every request is traced (`management.tracing.sampling.probability=1.0`). Use a lower value in production.
+- Tests export nothing: Spring Boot turns tracing and metric export off in tests.
+<!-- endif:observability -->
 <!-- if:ci -->
 
 ## Continuous integration

@@ -4,6 +4,7 @@
 #
 # Usage:
 #   apply-assets.sh --project DIR --db X --access Y --arch Z --cqrs yes|no --modulith yes|no
+#                   [--observability yes|no]
 #                   [--no-checkstyle] [--no-editorconfig] [--no-openwiki] [--no-ci]
 #
 # Safe to run again: whatever already exists with the same content stays as it is, whatever
@@ -13,7 +14,7 @@ here="$(cd "$(dirname "$0")" && pwd)"
 assets="$here/../assets"
 source "$here/lib/template.sh"
 
-project="" db="" access="" arch="" cqrs="" modulith=""
+project="" db="" access="" arch="" cqrs="" modulith="" observability=no
 checkstyle=yes editorconfig=yes openwiki=yes ci=yes
 die() { echo "error: $*" >&2; exit 1; }
 
@@ -25,12 +26,14 @@ while (( $# )); do
         --no-ci) ci=no; shift; continue ;;
         --project) project=$2 ;; --db) db=$2 ;; --access) access=$2 ;;
         --arch) arch=$2 ;; --cqrs) cqrs=$2 ;; --modulith) modulith=$2 ;;
+        --observability) observability=$2 ;;
         *) die "unknown option: $1" ;;
     esac
     shift 2 || die "missing value for $1"
 done
 [[ -f "$project/pom.xml" ]] || die "--project must point to a Maven project (no pom.xml in '$project')"
 for v in db access arch cqrs modulith; do [[ -n "${!v}" ]] || die "--$v is required"; done
+[[ $observability == yes || $observability == no ]] || die "--observability must be yes or no"
 
 # install_file SOURCE RELATIVE_DEST: copies only when the file is missing.
 install_file() {
@@ -88,6 +91,7 @@ flags=("arch-$arch")
 [[ $modulith == yes ]] && flags+=(modulith)
 [[ $checkstyle == yes ]] && flags+=(checkstyle)
 [[ $openwiki == yes ]] && flags+=(openwiki)
+[[ $observability == yes ]] && flags+=(observability)
 rendered=$(mktemp); trap 'rm -f "$rendered"' EXIT
 render_template "$assets/AGENTS.md.tmpl" "${flags[@]}" > "$rendered"
 install_file "$rendered" AGENTS.md
@@ -163,6 +167,7 @@ fi
 [[ $checkstyle == yes ]] && readme_flags+=(checkstyle)
 [[ $editorconfig == yes ]] && readme_flags+=(editorconfig)
 [[ $ci == yes ]] && readme_flags+=(ci)
+[[ $observability == yes ]] && readme_flags+=(observability)
 
 readme_tmpl=$(mktemp); readme=$(mktemp); workflow=$(mktemp)
 trap 'rm -f "$rendered" "$readme_tmpl" "$readme" "$workflow"' EXIT
@@ -231,3 +236,38 @@ if [[ $db != none ]]; then
         echo "added: spring.jpa.properties.hibernate.type.preferred_uuid_jdbc_type=CHAR"
     fi
 fi
+
+# --- 8. Observability: Prometheus metrics and OpenTelemetry traces ---
+if [[ $observability == yes ]]; then
+    props="$project/src/main/resources/application.properties"
+    if ! grep -q '^management.endpoints.web.exposure.include=' "$props" 2>/dev/null; then
+        printf '
+# Metrics for Prometheus; every other actuator endpoint stays closed.
+%s
+' \
+            'management.endpoints.web.exposure.include=health,prometheus' >> "$props"
+        echo "added: management.endpoints.web.exposure.include"
+    fi
+    if ! grep -q '^management.tracing.sampling.probability=' "$props" 2>/dev/null; then
+        printf '
+# Trace every request locally; use a lower value in production (e.g. 0.1).
+%s
+' \
+            'management.tracing.sampling.probability=1.0' >> "$props"
+        echo "added: management.tracing.sampling.probability"
+    fi
+fi
+# Initializr also starts the Grafana LGTM stack (a 3.8 GB image) in every test; Spring Boot exports no traces or
+# metrics in tests, so it only slows them down. It stays in compose.yaml for local runs.
+while IFS= read -r -d '' tc; do
+    grep -q 'LgtmStackContainer' "$tc" || continue
+    awk '
+        /LgtmStackContainer;$/ && /^import / { next }
+        inblock { block = block "\n" $0; if ($0 ~ /^(\t|    )}$/) { if (block !~ /Lgtm/) print block; inblock = 0 }; next }
+        pending { pending = 0; if ($0 ~ /^[ \t]*@Bean$/) { inblock = 1; block = "\n" $0; next } print "" }
+        /^$/ { pending = 1; next }
+        { print }
+        END { if (pending) print "" }
+    ' "$tc" > "$tc.tmp" && mv "$tc.tmp" "$tc"
+    echo "changed: $(basename "$tc") (no Grafana LGTM container in tests)"
+done < <(find "$project/src/test" -name TestcontainersConfiguration.java -print0 2>/dev/null)

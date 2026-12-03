@@ -13,6 +13,13 @@ uses_compose h2 && fail "h2 should not use Docker Compose"
 uses_compose db2 && fail "db2 should not use Docker Compose"
 assert_eq "$BASE,h2,data-jdbc,liquibase,modulith" "$(deps_for h2 jdbc yes)" "h2 has no testcontainers"
 assert_eq "$BASE,modulith" "$(deps_for none none yes)" "modulith without db"
+# Observability: Prometheus metrics, OpenTelemetry traces, and Docker Compose for the local Grafana stack.
+assert_eq "$BASE,prometheus,opentelemetry,docker-compose" "$(deps_for none none no yes)" "observability without db"
+assert_eq "$BASE,postgresql,data-jpa,liquibase,testcontainers,docker-compose,prometheus,opentelemetry" \
+    "$(deps_for postgresql jpa no yes)" "observability with postgres: docker-compose once"
+assert_eq "$BASE" "$(deps_for none none no no)" "observability no"
+assert_fails validate_options none none clean no no maybe   # observability not yes/no
+validate_options postgresql jpa clean no no yes || fail "observability rejected"
 
 assert_fails validate_options none none clean yes no         # CQRS without a database
 assert_fails validate_options sqlite jpa clean no no         # sqlite not offered

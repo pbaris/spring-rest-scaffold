@@ -24,6 +24,7 @@ Read `references/options.md`. Every option below is the user's to set; never fix
 - name (default: artifactId) and package (default: groupId + artifactId without hyphens, lowercase)
 - database (`none`) and, if any, data access `jpa`/`jdbc` (`jpa`)
 - Spring Modulith yes/no (no), architecture `clean`/`layered` (`clean`), CQRS yes/no (no)
+- Observability yes/no (no): Prometheus metrics, OpenTelemetry traces, Grafana in `compose.yaml`
 - `.editorconfig`, checkstyle, OpenWiki, CI with GitHub Actions (all yes)
 - Spring Boot (latest stable 4.x, from the Initializr metadata) and Java (25)
 
@@ -37,7 +38,8 @@ Ask in at most two calls of up to four questions each:
    - **Database**: `none`, `postgresql`, `mysql`, `h2`. The others (`mariadb sqlserver oracle db2 hsql derby`)
      go in the question text; the user types them through the free-text answer.
    - **Architecture**: `clean`, `layered`.
-   - **Spring Modulith**: no, yes.
+   - **Features** (`multiSelect`): Spring Modulith, Observability (metrics, traces, local Grafana). Say that
+     the default is none.
 2. Call two:
    - **Data access**: `jpa`, `jdbc`. Only when database ≠ `none`.
    - **CQRS**: no, yes. Only when database ≠ `none`; with no database, CQRS is no.
@@ -65,7 +67,8 @@ use the `JAVA_HOME` it suggests for every `./mvnw` call below.
 
 ```bash
 scripts/initializr.sh --out <dir> --group <g> --artifact <a> --name <n> --package <p> \
-    --db <db> --access <access> --arch <arch> --cqrs <yes|no> --modulith <yes|no> --java <v> [--boot <v>]
+    --db <db> --access <access> --arch <arch> --cqrs <yes|no> --modulith <yes|no> \
+    --observability <yes|no> --java <v> [--boot <v>]
 ```
 
 It refuses a non-empty target directory. Never delete the user's files to make it pass; ask for another directory.
@@ -74,7 +77,8 @@ It refuses a non-empty target directory. Never delete the user's files to make i
 
 ```bash
 scripts/apply-assets.sh --project <dir> --db <db> --access <access> --arch <arch> \
-    --cqrs <yes|no> --modulith <yes|no> [--no-checkstyle] [--no-editorconfig] [--no-openwiki] [--no-ci]
+    --cqrs <yes|no> --modulith <yes|no> --observability <yes|no> \
+    [--no-checkstyle] [--no-editorconfig] [--no-openwiki] [--no-ci]
 ```
 
 This puts the rule files in the project root, adds checkstyle to `pom.xml`, renders `AGENTS.md` and a
@@ -133,6 +137,7 @@ Tell the user, briefly:
 - that every code review checks the OWASP Top 10 and API Security Top 10 (`docs/security/owasp-checklist.md`)
 - IntelliJ: install the CheckStyle-IDEA plugin and point it to `checkstyle.xml`; VS Code: install the
   recommended extensions
+- Observability (if chosen): Grafana at http://localhost:3000 while `./mvnw spring-boot:run` runs
 - how to run it locally: `./mvnw spring-boot:run` (with `compose.yaml`, Docker Compose starts the
   database) or `./mvnw spring-boot:test-run` (Db2)
 - CI (if chosen): `.github/workflows/ci.yml` runs `./mvnw -B verify` once the project is pushed to GitHub

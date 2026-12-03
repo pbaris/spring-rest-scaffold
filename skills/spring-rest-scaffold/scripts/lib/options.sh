@@ -26,16 +26,17 @@ COMPOSE_DBS="postgresql mysql mariadb sqlserver oracle"
 is_embedded() { _in_list "$1" "$EMBEDDED_DBS"; }
 uses_compose() { _in_list "$1" "$COMPOSE_DBS"; }
 
-# validate_options DB ACCESS ARCH CQRS MODULITH
+# validate_options DB ACCESS ARCH CQRS MODULITH [OBSERVABILITY=no]
 # Returns 0 if the combination is allowed, otherwise prints the reason to stderr.
 validate_options() {
-    local db=$1 access=$2 arch=$3 cqrs=$4 modulith=$5
+    local db=$1 access=$2 arch=$3 cqrs=$4 modulith=$5 observability=${6:-no}
     _in_list "$db" "$SUPPORTED_DBS" ||
         { echo "Unsupported database '$db'. Allowed: $SUPPORTED_DBS" >&2; return 1; }
     _in_list "$arch" "layered clean" ||
         { echo "Unknown architecture '$arch'. Allowed: layered clean" >&2; return 1; }
     _in_list "$cqrs" "yes no" || { echo "--cqrs must be yes or no" >&2; return 1; }
     _in_list "$modulith" "yes no" || { echo "--modulith must be yes or no" >&2; return 1; }
+    _in_list "$observability" "yes no" || { echo "--observability must be yes or no" >&2; return 1; }
 
     if [[ "$db" == none ]]; then
         [[ "$access" == none ]] ||
@@ -48,15 +49,21 @@ validate_options() {
     fi
 }
 
-# deps_for DB ACCESS MODULITH → comma list for Initializr
+# deps_for DB ACCESS MODULITH [OBSERVABILITY=no] → comma list for Initializr
+# Observability: Prometheus metrics, OpenTelemetry traces, and Docker Compose for the local Grafana stack
+# (Initializr puts grafana/otel-lgtm in compose.yaml).
 deps_for() {
-    local db=$1 access=$2 modulith=$3 deps=$BASE_DEPS
+    local db=$1 access=$2 modulith=$3 observability=${4:-no} deps=$BASE_DEPS
     if [[ "$db" != none ]]; then
         deps+=",$db,data-$access,liquibase"
         is_embedded "$db" || deps+=",testcontainers"
         uses_compose "$db" && deps+=",docker-compose"
     fi
     [[ "$modulith" == yes ]] && deps+=",modulith"
+    if [[ "$observability" == yes ]]; then
+        deps+=",prometheus,opentelemetry"
+        [[ ",$deps," == *",docker-compose,"* ]] || deps+=",docker-compose"
+    fi
     echo "$deps"
 }
 

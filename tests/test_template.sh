@@ -63,10 +63,16 @@ assert_not_contains "$T/readme-compose" 'spring-boot:test-run'
 render_template "$R" arch-clean db container-db testcontainers-run jdbc > "$T/readme-tc" || fail "README render failed: no compose"
 assert_contains "$T/readme-tc" 'spring-boot:test-run'
 assert_not_contains "$T/readme-tc" 'compose\.yaml'
+render_template "$R" arch-clean nodb observability > "$T/readme-obs" || fail "README render failed: observability"
+assert_contains "$T/readme-obs" '^## Observability$'
+assert_contains "$T/readme-obs" 'localhost:3000'
+render_template "$SKILL_DIR/assets/AGENTS.md.tmpl" arch-clean observability > "$T/agents-obs" || fail "AGENTS render failed"
+assert_contains "$T/agents-obs" '^## Observability$'
 render_template "$R" arch-clean nodb ci > "$T/readme-ci" || fail "README render failed: ci"
 assert_contains "$T/readme-ci" '^## Continuous integration$'
 render_template "$R" arch-clean nodb > "$T/readme-noci"
 assert_not_contains "$T/readme-noci" 'Continuous integration'
+assert_not_contains "$T/readme-noci" '^## Observability$'
 
 # --- The real AGENTS.md.tmpl ---
 TMPL="$SKILL_DIR/assets/AGENTS.md.tmpl"

@@ -158,6 +158,33 @@ else
     echo "note: docker not running, skipped mysql verify"
 fi
 
+# --- Scenario G: PostgreSQL + observability → metrics endpoint, Grafana stack only in compose.yaml ---
+# Initializr also puts the Grafana LGTM container (3.8 GB) in TestcontainersConfiguration; every test run would
+# start it, though Spring Boot exports no traces or metrics in tests. It stays in compose.yaml for local runs.
+g="$T/g"
+bash "$S/initializr.sh" --out "$g" --group com.acme --artifact demo --db postgresql --access jpa \
+    --observability yes >/dev/null || fail "initializr failed (g)"
+bash "$S/apply-assets.sh" --project "$g" --db postgresql --access jpa --arch clean --cqrs no --modulith no \
+    --observability yes >/dev/null || fail "apply-assets failed (g)"
+gp="$g/src/main/resources/application.properties"
+assert_contains "$gp" '^management.endpoints.web.exposure.include=health,prometheus$'
+assert_contains "$gp" '^management.tracing.sampling.probability=1.0$'
+assert_contains "$g/compose.yaml" 'grafana/otel-lgtm'
+gtc=$(find "$g/src/test" -name TestcontainersConfiguration.java)
+assert_not_contains "$gtc" '[Ll]gtm'
+assert_contains "$gtc" 'PostgreSQLContainer'
+assert_contains "$g/README.md" '^## Observability$'
+assert_contains "$g/README.md" '/actuator/prometheus'
+assert_contains "$g/AGENTS.md" '^## Observability$'
+assert_not_contains "$p/README.md" '^## Observability$'
+assert_not_contains "$p/src/main/resources/application.properties" 'prometheus'
+if docker info >/dev/null 2>&1; then
+    (cd "$g" && JAVA_HOME="$jdk" ./mvnw -q -B verify > "$T/g.log" 2>&1) ||
+        { fail "postgres+observability verify failed"; grep -E 'ERROR\]' "$T/g.log" | head -5; }
+else
+    echo "note: docker not running, skipped observability verify"
+fi
+
 # --- An existing file with different content is not replaced ---
 echo "root = true" > "$q/.editorconfig"
 out=$(bash "$S/apply-assets.sh" --project "$q" "${opts[@]}" --no-checkstyle --no-openwiki --no-ci)
