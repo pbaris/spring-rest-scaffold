@@ -10,7 +10,7 @@ The machine's `claude` CLI was **not logged in** ("this login reached its time l
 - Steps 2-4 (`check-env.sh`, `initializr.sh`, `apply-assets.sh`) ran exactly as `SKILL.md` describes them.
 - Steps 5-8 (structure, example, `verify`, commit) were done by the agent of the development session,
   following the `references/`. That agent also wrote the skill, so this is **not an independent test**.
-- OpenCode is not installed: **not checked**.
+- OpenCode was not checked at that point; see "OpenCode" below.
 
 ## Results
 
@@ -20,7 +20,6 @@ The machine's `claude` CLI was **not logged in** ("this login reached its time l
 | b | `postgresql` + JPA, clean, CQRS, Modulith | session agent | BUILD SUCCESS (5 tests) | Testcontainers PostgreSQL, `ModularityTests`, checkstyle |
 | c | `h2` + JDBC, layered | session agent | BUILD SUCCESS (3 tests) | |
 | d | `mysql` + JPA, Modulith | `tests/test_apply_assets.sh` | BUILD SUCCESS | scaffold only; found in the final review |
-| — | all | OpenCode | not run | not installed |
 
 Common to b and c: rule files in the root, no `application.yaml`, one commit.
 
@@ -115,7 +114,18 @@ id and an `Instant`, Liquibase changeset, persistence test): `./mvnw verify` wit
 The licence files were written with the user's approval; the skill writes them for every SQL Server or Db2
 project, as the user decided. Spring Data JDBC was not run on these four.
 
+## OpenCode (2026-12-03)
+
+`opencode run --auto` (OpenCode 2.4.3, model `anthropic/claude-sonnet-5.5` through OpenRouter) in an empty
+folder, options in the prompt: `postgresql` + JPA, clean, CQRS. OpenCode found the skill in `~/.agents/skills`
+and loaded it on its own. It took about 2 minutes. `./mvnw verify` BUILD SUCCESS (12 tests, rerun by hand).
+
+Checked: one commit `chore: initial project scaffold` with no attribution lines, rule files in the root, XML
+changelogs only, `README.md` with `## API` and nothing about AI tooling, no `@Data`, the OWASP checklist and
+`owasp-review` skill committed. The agent ran the OWASP review, set `spring.jpa.open-in-view=false` before the
+commit and reported the open items (no authentication, no rate limiting, Swagger UI on). Nothing in the skill
+had to change.
+
 ## Still open
 
 - Spring Data JDBC on MariaDB, SQL Server, Oracle and Db2.
-- A run with OpenCode.
