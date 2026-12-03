@@ -13,24 +13,79 @@ You tell the agent "create a new Spring Boot REST API". The agent:
 
 ## Installation
 
+### 1. Requirements
+
+| Tool | Needed for |
+|---|---|
+| `bash`, `curl`, `unzip`, `jq`, `git` | the scripts of the skill |
+| JDK 25 or newer | building the generated project (`JAVA_HOME` may point to it; the system `java` can be older) |
+| Docker | only for databases that are not embedded (tests run them with Testcontainers) |
+| Network access to start.spring.io | downloading the base project |
+
+An agent that supports Agent Skills: Claude Code, OpenCode, Codex or similar.
+
+### 2. Download the repository
+
+Clone it to a folder you keep. The installation links to this folder, so do not delete or move it afterwards.
+
+```bash
+git clone git@github.com:pbaris/spring-rest-scaffold.git
+cd spring-rest-scaffold
+```
+
+Over HTTPS: `git clone https://github.com/pbaris/spring-rest-scaffold.git`.
+
+### 3. Install the skill
+
 ```bash
 ./install.sh
 ```
 
-It creates symlinks to `skills/spring-rest-scaffold`:
+It creates a symlink named `spring-rest-scaffold` in each folder below, pointing to `skills/spring-rest-scaffold`
+in the clone:
 
 | Folder | Read by |
 |---|---|
 | `~/.claude/skills/` | Claude Code, OpenCode |
 | `~/.agents/skills/` | OpenCode, Codex |
 
-Because they are symlinks, every change in the repo applies at once. Remove: `./install.sh --uninstall`.
-Another folder: `./install.sh --target <dir>`.
+It never overwrites anything: if a real folder with that name already exists, it prints `skip` and leaves it.
+For another folder use `./install.sh --target <dir>` (repeat `--target` for more than one).
 
 > For Codex, the `~/.agents/skills` folder comes from OpenAI's "Build skills" page and has not been tried in
 > practice yet.
 
-Requirements: `bash`, `curl`, `unzip`, `jq`, `git`, JDK 25+. Docker only for databases that are not embedded.
+### 4. Check it
+
+```bash
+ls -l ~/.claude/skills/spring-rest-scaffold ~/.agents/skills/spring-rest-scaffold
+```
+
+Both should point to the clone. Then start a **new** session of your agent (a running session does not see new
+skills) in an empty folder and ask: "create a new Spring Boot REST API".
+
+### Update
+
+```bash
+git pull
+```
+
+The links point to the clone, so the update applies at once; there is no need to install again.
+
+### Moving the clone or uninstalling
+
+```bash
+./install.sh --uninstall
+```
+
+It removes only the symlinks that point to this clone. To move the clone, run `./install.sh --uninstall`
+before moving it and `./install.sh` from the new location. If you already moved it, the old links are broken
+and `./install.sh` skips them; delete them first:
+
+```bash
+rm ~/.claude/skills/spring-rest-scaffold ~/.agents/skills/spring-rest-scaffold
+./install.sh
+```
 
 ## How a skill works
 
@@ -106,14 +161,3 @@ tests/run.sh               # everything: downloads projects and runs Maven
 The network tests need JDK 25: set `JAVA25_HOME`, otherwise it is found through sdkman.
 `tests/test_references.sh` checks that every Java example in the references passes checkstyle, because the
 agent copies them. `tests/test_english.sh` keeps the repo in English.
-
-## Future work
-
-- Gradle.
-- Packaging as a Claude Code plugin too (`.claude-plugin/plugin.json`). The `skills/` layout is ready for it.
-
-## Design documents
-
-- [Design](docs/specs/2026-12-02-spring-rest-scaffold-design.md)
-- [Implementation plan](docs/superpowers/plans/2026-12-02-spring-rest-scaffold.md)
-- [End-to-end results](docs/e2e/RESULTS.md)
