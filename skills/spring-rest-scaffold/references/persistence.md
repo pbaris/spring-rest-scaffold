@@ -48,8 +48,11 @@ Every schema change is a new file in `src/main/resources/db/changelog/changes/`,
 ```
 
 Use types every supported database understands (`uuid`, `varchar`, `timestamp with time zone`, `bigint`, `boolean`).
-Liquibase maps them per database. `ddl-auto=validate` then checks that Hibernate agrees: on MySQL Liquibase stores
-`uuid` as `char(36)`, so the script already set `spring.jpa.properties.hibernate.type.preferred_uuid_jdbc_type=CHAR`.
+Liquibase maps them per database. `ddl-auto=validate` then checks that Hibernate agrees. The script already set:
+
+- MySQL and Db2: `uuid` is `char(36)`, so `spring.jpa.properties.hibernate.type.preferred_uuid_jdbc_type=CHAR`.
+- SQL Server: `timestamp with time zone` is `datetime2`, so `Instant` is stored as `TIMESTAMP` in UTC
+  (`preferred_instant_jdbc_type=TIMESTAMP`, `hibernate.jdbc.time_zone=UTC`).
 If validation reports a "wrong column type", fix the mapping (property or `@JdbcTypeCode`), never switch off `validate`.
 
 ## JPA (`--access jpa`)

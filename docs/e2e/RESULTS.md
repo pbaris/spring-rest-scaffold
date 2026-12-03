@@ -100,7 +100,22 @@ rerun by hand with `--rerun-tasks`, `checkstyleMain` ran). Removing the Javadoc 
 `checkstyleMain` fail, so violations break the Gradle build as they do the Maven one. `README.md`, `AGENTS.md`
 and `ci.yml` use `./gradlew` only; `build/` and `.gradle/` are not committed.
 
+## Other databases (2026-12-03)
+
+Each one scaffolded with JPA, clean, CQRS and Modulith, plus the note example of run 1 above (entity with a UUID
+id and an `Instant`, Liquibase changeset, persistence test): `./mvnw verify` with Testcontainers.
+
+| Database | First run | Fix in the skill | After the fix |
+|---|---|---|---|
+| MariaDB | BUILD SUCCESS (16 tests) | none | — |
+| Oracle (`gvenzl/oracle-free`) | BUILD SUCCESS (16 tests) | none | — |
+| SQL Server | the image needs its licence accepted; then `datetime2` vs `datetimeoffset` for `Instant` | `container-license-acceptance.txt`; `preferred_instant_jdbc_type=TIMESTAMP`, `jdbc.time_zone=UTC` | BUILD SUCCESS (16 tests) |
+| Db2 | Initializr's `TestcontainersConfiguration` has no container; licence; `char(36)` vs `binary(16)` for UUID | Db2 container (`icr.io/db2_community/db2:12.1.6.0`); licence file; `preferred_uuid_jdbc_type=CHAR` | BUILD SUCCESS (16 tests) |
+
+The licence files were written with the user's approval; the skill writes them for every SQL Server or Db2
+project, as the user decided. Spring Data JDBC was not run on these four.
+
 ## Still open
 
-- Oracle, SQL Server, DB2, MariaDB: not tested (large images). They may need similar type settings.
+- Spring Data JDBC on MariaDB, SQL Server, Oracle and Db2.
 - A run with OpenCode.

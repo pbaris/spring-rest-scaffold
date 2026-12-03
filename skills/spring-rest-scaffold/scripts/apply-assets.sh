@@ -200,6 +200,7 @@ else
     readme_flags+=(db "$access")
     source "$here/lib/options.sh"
     is_embedded "$db" && readme_flags+=(embedded-db) || readme_flags+=(container-db)
+    [[ $db == sqlserver || $db == db2 ]] && readme_flags+=(licensed-db)
     if uses_compose "$db"; then readme_flags+=(compose); elif ! is_embedded "$db"; then readme_flags+=(testcontainers-run); fi
 fi
 [[ $cqrs == yes ]] && readme_flags+=(cqrs)
@@ -261,20 +262,50 @@ if [[ $db != none ]]; then
     [[ $modulith == yes ]] && install_file "$assets/liquibase/000-modulith-event-publication.xml" \
         src/main/resources/db/changelog/changes/000-modulith-event-publication.xml
 
+    # Initializr writes an empty TestcontainersConfiguration for Db2 (no container): add the Db2 container.
+    while IFS= read -r -d '' tc; do
+        [[ $db == db2 ]] && ! grep -q 'Db2Container' "$tc" || continue
+        tc_package=$(sed -n 's/^package \(.*\);/\1/p' "$tc" | head -n1)
+        fill_placeholders "$assets/testcontainers/Db2TestcontainersConfiguration.java.tmpl" "package=$tc_package" \
+            > "$tc.tmp" && mv "$tc.tmp" "$tc"
+        echo "changed: $(basename "$tc") (Db2 container)"
+    done < <(find "$project/src/test" -name TestcontainersConfiguration.java -print0)
     # Initializr makes it package-private; tests in sub-packages (e.g. note/) must be able to @Import it.
     while IFS= read -r -d '' tc; do
         sed 's/^class TestcontainersConfiguration/public class TestcontainersConfiguration/' "$tc" > "$tc.tmp" && mv "$tc.tmp" "$tc"
     done < <(find "$project/src/test" -name TestcontainersConfiguration.java -print0)
+    # SQL Server and Db2 images have a licence; Testcontainers starts them only when it is accepted.
+    lic="src/test/resources/container-license-acceptance.txt"
+    if [[ $db == sqlserver || $db == db2 ]] && [[ ! -e "$project/$lic" ]]; then
+        images=$(find "$project/src/test" -name TestcontainersConfiguration.java -exec \
+            sed -n 's/.*DockerImageName.parse("\([^"]*\)").*/\1/p' {} + | sort -u)
+        if [[ -n "$images" ]]; then
+            mkdir -p "$project/src/test/resources"
+            printf '%s\n' "$images" > "$project/$lic"
+            echo "added: $lic"
+        fi
+    fi
     props="$project/src/main/resources/application.properties"
     if [[ $access == jpa ]] && ! grep -q '^spring.jpa.hibernate.ddl-auto=' "$props" 2>/dev/null; then
         printf '\n# The schema is managed by Liquibase only.\nspring.jpa.hibernate.ddl-auto=validate\n' >> "$props"
         echo "added: spring.jpa.hibernate.ddl-auto=validate"
     fi
-    # MySQL: Liquibase writes uuid as char(36), while Hibernate expects binary(16).
+    # MySQL, Db2: Liquibase writes uuid as char(36), while Hibernate expects binary(16).
     # Tell Hibernate to use CHAR so they match (for our own entities too).
-    if [[ $access == jpa && $db == mysql ]] && ! grep -q '^spring.jpa.properties.hibernate.type.preferred_uuid_jdbc_type=' "$props"; then
-        printf '\n# Liquibase stores UUIDs as char(36) on MySQL.\nspring.jpa.properties.hibernate.type.preferred_uuid_jdbc_type=CHAR\n' >> "$props"
+    if [[ $access == jpa && ($db == mysql || $db == db2) ]] &&
+        ! grep -q '^spring.jpa.properties.hibernate.type.preferred_uuid_jdbc_type=' "$props"; then
+        printf '\n# Liquibase stores UUIDs as char(36) on this database.\n%s\n' \
+            'spring.jpa.properties.hibernate.type.preferred_uuid_jdbc_type=CHAR' >> "$props"
         echo "added: spring.jpa.properties.hibernate.type.preferred_uuid_jdbc_type=CHAR"
+    fi
+    # SQL Server: Liquibase writes "timestamp with time zone" as datetime2, while Hibernate expects
+    # datetimeoffset for Instant. Store Instant as datetime2, always in UTC.
+    if [[ $access == jpa && $db == sqlserver ]] &&
+        ! grep -q '^spring.jpa.properties.hibernate.type.preferred_instant_jdbc_type=' "$props"; then
+        printf '\n# Liquibase stores timestamps as datetime2 on SQL Server: Instant in UTC.\n%s\n%s\n' \
+            'spring.jpa.properties.hibernate.type.preferred_instant_jdbc_type=TIMESTAMP' \
+            'spring.jpa.properties.hibernate.jdbc.time_zone=UTC' >> "$props"
+        echo "added: spring.jpa.properties.hibernate.type.preferred_instant_jdbc_type=TIMESTAMP"
     fi
 fi
 

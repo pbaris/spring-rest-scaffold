@@ -271,3 +271,7 @@ In detail:
 - New option build tool (`--build maven|gradle`, default `maven`): Gradle uses the Kotlin DSL. `apply-assets.sh`
   finds the build file itself, adds checkstyle to `build.gradle.kts` (main sources only, `maxWarnings = 0`) and
   fills the build commands into `AGENTS.md`, `README.md` and the CI workflow.
+- MariaDB, SQL Server, Oracle and Db2 tested with JPA. SQL Server and Db2 get
+  `src/test/resources/container-license-acceptance.txt` (the user's decision: always accepted); Db2 gets a
+  Testcontainers Db2 container (Initializr writes none); Db2 stores UUIDs as `CHAR`, SQL Server stores `Instant`
+  as `TIMESTAMP` in UTC.

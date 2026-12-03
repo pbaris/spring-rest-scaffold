@@ -160,6 +160,11 @@ CQRS: each feature splits writes and reads into `command/` (command records and 
 <!-- if:container-db -->
 Tests that use the database start {{database}} in Docker through Testcontainers (`TestcontainersConfiguration`).
 <!-- endif:container-db -->
+<!-- if:licensed-db -->
+The {{database}} image comes with a licence, which Testcontainers asks you to accept. It is accepted in
+`src/test/resources/container-license-acceptance.txt` (one image per line). Change that file too when you change
+the image in `TestcontainersConfiguration`.
+<!-- endif:licensed-db -->
 <!-- if:modulith -->
 `ModularityTests` checks the module boundaries.
 <!-- endif:modulith -->

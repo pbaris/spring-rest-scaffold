@@ -217,6 +217,36 @@ assert_eq 1 "$(grep -c '^spring.security.oauth2.resourceserver.jwt.issuer-uri=' 
 (cd "$h" && JAVA_HOME="$jdk" ./mvnw -q -B verify > "$T/h.log" 2>&1) ||
     { fail "security verify failed"; grep -E 'ERROR\]|Caused by' "$T/h.log" | head -5; }
 
+# --- Scenario J: SQL Server and Db2 → container licence accepted; Db2 gets its container ---
+# (found end-to-end: Testcontainers refuses both images without container-license-acceptance.txt,
+# and Initializr writes an empty TestcontainersConfiguration for Db2, so tests had no database)
+for jdb in sqlserver db2; do
+    jd="$T/j-$jdb"
+    bash "$S/initializr.sh" --out "$jd" --group com.acme --artifact demo --db "$jdb" --access jpa >/dev/null ||
+        fail "initializr failed (j $jdb)"
+    bash "$S/apply-assets.sh" --project "$jd" --db "$jdb" --access jpa --arch clean --cqrs no --modulith no >/dev/null ||
+        fail "apply-assets failed (j $jdb)"
+    lic="$jd/src/test/resources/container-license-acceptance.txt"
+    assert_file "$lic"
+    jtc=$(find "$jd/src/test" -name TestcontainersConfiguration.java)
+    img=$(sed -n 's/.*DockerImageName.parse("\([^"]*\)").*/\1/p' "$jtc")
+    [[ -n "$img" ]] || fail "no container image in $jtc"
+    assert_eq "$img" "$(cat "$lic")" "licence file lists the container image ($jdb)"
+    assert_contains "$jd/README.md" 'container-license-acceptance\.txt'
+done
+# Liquibase and Hibernate disagree on types: UUID on Db2 (char(36)), Instant on SQL Server (datetime2).
+assert_contains "$T/j-db2/src/main/resources/application.properties" '^spring.jpa.properties.hibernate.type.preferred_uuid_jdbc_type=CHAR$'
+jsp="$T/j-sqlserver/src/main/resources/application.properties"
+assert_contains "$jsp" '^spring.jpa.properties.hibernate.type.preferred_instant_jdbc_type=TIMESTAMP$'
+assert_contains "$jsp" '^spring.jpa.properties.hibernate.jdbc.time_zone=UTC$'
+assert_not_contains "$jsp" 'preferred_uuid_jdbc_type'
+jtc=$(find "$T/j-db2/src/test" -name TestcontainersConfiguration.java)
+assert_contains "$jtc" 'Db2Container'
+assert_contains "$jtc" '@ServiceConnection'
+assert_contains "$jtc" 'icr\.io/db2_community/db2:[0-9]'
+assert_contains "$jtc" '^public class TestcontainersConfiguration'
+assert_no_file "$p/src/test/resources/container-license-acceptance.txt"
+
 # --- Scenario I: Gradle (Kotlin DSL) + PostgreSQL + JPA → same rules, Gradle commands everywhere ---
 k="$T/i"
 bash "$S/initializr.sh" --out "$k" --group com.acme --artifact demo --name 'Demo Service' --build gradle \

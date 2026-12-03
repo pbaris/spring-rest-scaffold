@@ -1,0 +1,18 @@
+package {{package}};
+
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.context.annotation.Bean;
+import org.testcontainers.db2.Db2Container;
+import org.testcontainers.utility.DockerImageName;
+
+/** Db2 in Docker for tests and for the test run of the application. */
+@TestConfiguration(proxyBeanMethods = false)
+public class TestcontainersConfiguration {
+
+    @Bean
+    @ServiceConnection
+    Db2Container db2Container() {
+        return new Db2Container(DockerImageName.parse("icr.io/db2_community/db2:12.1.6.0"));
+    }
+}
