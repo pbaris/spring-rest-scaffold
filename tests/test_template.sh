@@ -68,11 +68,11 @@ assert_contains "$T/readme-obs" '^## Observability$'
 assert_contains "$T/readme-obs" 'localhost:3000'
 render_template "$SKILL_DIR/assets/AGENTS.md.tmpl" arch-clean observability > "$T/agents-obs" || fail "AGENTS render failed"
 assert_contains "$T/agents-obs" '^## Observability$'
-render_template "$R" arch-clean nodb security > "$T/readme-sec" || fail "README render failed: security"
+render_template "$R" arch-clean nodb security security-openapi keycloak openapi > "$T/readme-sec" || fail "README render failed: security"
 for x in '^### Authentication$' 'localhost:8180' 'grant_type=password' 'Authorization: Bearer'; do
     assert_contains "$T/readme-sec" "$x"
 done
-render_template "$SKILL_DIR/assets/AGENTS.md.tmpl" arch-clean security > "$T/agents-sec" || fail "AGENTS render failed"
+render_template "$SKILL_DIR/assets/AGENTS.md.tmpl" arch-clean security security-openapi keycloak openapi > "$T/agents-sec" || fail "AGENTS render failed"
 for x in '^## Authentication$' 'references|SecurityConfig' 'jwt\(\)'; do
     assert_contains "$T/agents-sec" "$x"
 done
@@ -87,7 +87,7 @@ SR="$SKILL_DIR/references/security.md"
 assert_contains "$SR" '^public class SecurityConfig \{'
 assert_contains "$SR" 'SessionCreationPolicy.STATELESS'
 assert_contains "$SR" 'jwt\(\)'
-assert_contains "$SR" '@SecurityScheme'
+assert_contains "$SR" 'OAUTH2_ISSUER_URI'
 assert_contains "$SKILL_DIR/SKILL.md" 'references/security.md'
 
 # Build commands are placeholders: the same template serves Maven and Gradle.

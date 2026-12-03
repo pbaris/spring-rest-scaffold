@@ -6,7 +6,7 @@
 # and in references/options.md.
 
 # Always included, in every project.
-BASE_DEPS="web,actuator,validation,lombok,springdoc-openapi"
+BASE_DEPS="web,actuator,validation,lombok"
 
 # Databases we offer (Initializr ids). sqlite is left out:
 # Hibernate and Liquibase do not support it well.
@@ -26,10 +26,11 @@ COMPOSE_DBS="postgresql mysql mariadb sqlserver oracle"
 is_embedded() { _in_list "$1" "$EMBEDDED_DBS"; }
 uses_compose() { _in_list "$1" "$COMPOSE_DBS"; }
 
-# validate_options DB ACCESS ARCH CQRS MODULITH [OBSERVABILITY=no] [SECURITY=no]
+# validate_options DB ACCESS ARCH CQRS MODULITH [OBSERVABILITY=no] [SECURITY=no] [OPENAPI=yes] [KEYCLOAK=no]
 # Returns 0 if the combination is allowed, otherwise prints the reason to stderr.
 validate_options() {
     local db=$1 access=$2 arch=$3 cqrs=$4 modulith=$5 observability=${6:-no} security=${7:-no}
+    local openapi=${8:-yes} keycloak=${9:-no}
     _in_list "$db" "$SUPPORTED_DBS" ||
         { echo "Unsupported database '$db'. Allowed: $SUPPORTED_DBS" >&2; return 1; }
     _in_list "$arch" "layered clean" ||
@@ -38,6 +39,10 @@ validate_options() {
     _in_list "$modulith" "yes no" || { echo "--modulith must be yes or no" >&2; return 1; }
     _in_list "$observability" "yes no" || { echo "--observability must be yes or no" >&2; return 1; }
     _in_list "$security" "yes no" || { echo "--security must be yes or no" >&2; return 1; }
+    _in_list "$openapi" "yes no" || { echo "--openapi must be yes or no" >&2; return 1; }
+    _in_list "$keycloak" "yes no" || { echo "--keycloak must be yes or no" >&2; return 1; }
+    [[ "$keycloak" == no || "$security" == yes ]] ||
+        { echo "Keycloak requires Spring Security (--security yes)" >&2; return 1; }
 
     if [[ "$db" == none ]]; then
         [[ "$access" == none ]] ||
@@ -50,12 +55,17 @@ validate_options() {
     fi
 }
 
-# deps_for DB ACCESS MODULITH [OBSERVABILITY=no] [SECURITY=no] → comma list for Initializr
+# deps_for DB ACCESS MODULITH [OBSERVABILITY=no] [SECURITY=no] [OPENAPI=yes] [KEYCLOAK=no]
+# → comma list for Initializr
+# OpenAPI: springdoc-openapi (Swagger UI).
 # Observability: Prometheus metrics, OpenTelemetry traces, and Docker Compose for the local Grafana stack
 # (Initializr puts grafana/otel-lgtm in compose.yaml).
-# Security: OAuth2 resource server (JWT), and Docker Compose for the local Keycloak (apply-assets.sh adds it).
+# Security: OAuth2 resource server (JWT). Keycloak adds Docker Compose for the local server
+# (apply-assets.sh adds the service).
 deps_for() {
-    local db=$1 access=$2 modulith=$3 observability=${4:-no} security=${5:-no} deps=$BASE_DEPS
+    local db=$1 access=$2 modulith=$3 observability=${4:-no} security=${5:-no} openapi=${6:-yes}
+    local keycloak=${7:-no} deps=$BASE_DEPS
+    [[ "$openapi" == yes ]] && deps+=",springdoc-openapi"
     if [[ "$db" != none ]]; then
         deps+=",$db,data-$access,liquibase"
         is_embedded "$db" || deps+=",testcontainers"
@@ -68,7 +78,7 @@ deps_for() {
     fi
     if [[ "$security" == yes ]]; then
         deps+=",oauth2-resource-server"
-        [[ ",$deps," == *",docker-compose,"* ]] || deps+=",docker-compose"
+        [[ "$keycloak" == yes && ",$deps," != *",docker-compose,"* ]] && deps+=",docker-compose"
     fi
     echo "$deps"
 }

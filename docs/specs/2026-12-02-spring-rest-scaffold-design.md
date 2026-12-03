@@ -275,3 +275,14 @@ In detail:
   `src/test/resources/container-license-acceptance.txt` (the user's decision: always accepted); Db2 gets a
   Testcontainers Db2 container (Initializr writes none); Db2 stores UUIDs as `CHAR`, SQL Server stores `Instant`
   as `TIMESTAMP` in UTC.
+- OpenAPI became an option (default yes, `--openapi no` leaves springdoc out). With it, `apply-assets.sh` writes
+  `OpenApiConfig` (and a test) in `infrastructure/config/` or `config/`: the title, and the API description read
+  at startup from `src/main/resources/openapi-readme.md` (Markdown) when the file exists, otherwise a short
+  default text. With Spring Security it also declares the bearer scheme. `AGENTS.md` asks for Markdown in
+  `@Operation` and `@Schema` descriptions.
+- Keycloak became a separate option (default no, `--keycloak yes`, only with Spring Security). Without it the
+  issuer is `${OAUTH2_ISSUER_URI}` (the application does not start without it) and tests get a placeholder
+  issuer in `src/test/resources/config/application.properties`; there is no Compose service or realm.
+- Every project runs requests on virtual threads (`spring.threads.virtual.enabled=true`), with no option.
+- Names with quotes or `&` are XML-escaped in `pom.xml`; `apply-assets.sh` decodes them for `README.md` and the
+  OpenAPI title.

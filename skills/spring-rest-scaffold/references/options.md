@@ -18,7 +18,9 @@ When to read this: before asking the user for options (step 1) and before callin
 | Spring Modulith | yes / no | no | |
 | architecture | `clean` / `layered` | `clean` | with Modulith it applies **inside each module** |
 | CQRS | yes / no | no | **not allowed** when database = none |
-| Spring Security | yes / no | no | OAuth2 resource server (JWT); Keycloak with a test realm in `compose.yaml` |
+| Spring Security | yes / no | no | OAuth2 resource server (JWT) |
+| Keycloak | yes / no | no | only with Spring Security: local Keycloak with a test realm in `compose.yaml`; without it the issuer comes from `OAUTH2_ISSUER_URI` |
+| OpenAPI | yes / no | yes | springdoc-openapi (Swagger UI), `OpenApiConfig`, API description from `openapi-readme.md` |
 | Observability | yes / no | no | Prometheus metrics, OpenTelemetry traces, Grafana LGTM in `compose.yaml` |
 | `.editorconfig` | yes / no | yes | |
 | checkstyle | yes / no | yes | |
@@ -30,9 +32,15 @@ If the user asks for a combination that is not allowed, explain why in one sente
 
 ## What each option adds
 
-- Always: `web, actuator, validation, lombok, springdoc-openapi` + `lombok.config`, `AGENTS.md`, `CLAUDE.md`,
+- Always: `web, actuator, validation, lombok` + `lombok.config`, `AGENTS.md`, `CLAUDE.md`,
   `README.md` (the chosen options, build/run, API, structure; nothing about AI tooling),
-  `docs/security/owasp-checklist.md` and the `owasp-review` project skill.
+  `docs/security/owasp-checklist.md`, the `owasp-review` project skill, and
+  `spring.threads.virtual.enabled=true` (requests run on virtual threads).
+- OpenAPI: `springdoc-openapi`. `apply-assets.sh` writes `OpenApiConfig` (in `infrastructure/config/` or
+  `config/`) and its test: it reads the API description from `src/main/resources/openapi-readme.md`
+  (Markdown) at startup when the file exists, otherwise it uses a short default text; with Spring Security it
+  also declares the bearer scheme (the Authorize button). You document the endpoints in Markdown
+  (`@Operation`, `@Schema`), see `AGENTS.md`.
 - Database: driver + `data-jpa`/`data-jdbc` + `liquibase`. Non-embedded databases also get `testcontainers`
   (tests need Docker). Embedded: `h2`, `hsql`, `derby`. `postgresql`, `mysql`, `mariadb`, `sqlserver` and
   `oracle` also get `docker-compose` (Initializr writes `compose.yaml`), so `spring-boot:run` starts the
@@ -41,10 +49,14 @@ If the user asks for a combination that is not allowed, explain why in one sente
 - Observability: `prometheus`, `opentelemetry`, `docker-compose` (Initializr adds `grafana/otel-lgtm` to
   `compose.yaml`). `apply-assets.sh` exposes `health,prometheus`, samples every trace locally and removes the
   Grafana container from `TestcontainersConfiguration`, so tests do not start it.
-- Spring Security: `oauth2-resource-server`, `docker-compose`. `apply-assets.sh` sets the JWT `issuer-uri` and
-  `audiences`, adds Keycloak (pinned version) to `compose.yaml` and writes `keycloak/<artifactId>-realm.json`
-  (client `<artifactId>-client`, audience `<artifactId>`, user `user` / `password`). You write `SecurityConfig`
-  (see `security.md`).
+- Spring Security: `oauth2-resource-server`. `apply-assets.sh` sets the JWT `issuer-uri` and `audiences`.
+  You write `SecurityConfig` (see `security.md`).
+  - With Keycloak: also `docker-compose`; the issuer is the local Keycloak (pinned version, added to
+    `compose.yaml`), with `keycloak/<artifactId>-realm.json` (client `<artifactId>-client`, audience
+    `<artifactId>`, user `user` / `password`).
+  - Without Keycloak: `issuer-uri=${OAUTH2_ISSUER_URI}`, so the application does not start without the
+    identity provider's issuer; tests get a placeholder issuer in
+    `src/test/resources/config/application.properties`.
 
 ## Script flags
 
@@ -52,11 +64,13 @@ If the user asks for a combination that is not allowed, explain why in one sente
 scripts/check-env.sh --java 25 --needs-docker yes|no
 scripts/initializr.sh --out DIR --group G --artifact A [--name N] [--package P] [--boot V] [--java 25] \
     [--db none] [--access none|jpa|jdbc] [--arch clean|layered] [--cqrs yes|no] [--modulith yes|no] \
-    [--observability yes|no] [--security yes|no] [--build maven|gradle]
+    [--observability yes|no] [--security yes|no] [--keycloak yes|no] [--openapi yes|no] [--build maven|gradle]
 scripts/apply-assets.sh --project DIR --db X --access Y --arch Z --cqrs yes|no --modulith yes|no \
-    [--observability yes|no] [--security yes|no] [--no-checkstyle] [--no-editorconfig] [--no-openwiki] [--no-ci]
+    [--observability yes|no] [--security yes|no] [--keycloak yes|no] [--openapi yes|no] \
+    [--no-checkstyle] [--no-editorconfig] [--no-openwiki] [--no-ci]
 ```
 
 `apply-assets.sh` finds the build tool itself (`pom.xml` or `build.gradle.kts`).
 `--access` is `none` when `--db none`. Pass the same option values to both scripts.
 `--needs-docker yes` when the database is not `none` and not embedded.
+`--keycloak yes` needs `--security yes`.

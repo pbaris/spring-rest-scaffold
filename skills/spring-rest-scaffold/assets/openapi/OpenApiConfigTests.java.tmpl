@@ -1,0 +1,26 @@
+package {{package}};
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.nio.charset.StandardCharsets;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.core.io.ByteArrayResource;
+import org.springframework.core.io.ClassPathResource;
+
+class OpenApiConfigTests {
+
+    @Test
+    void usesTheMarkdownFileWhenItExists() {
+        var readme = new ByteArrayResource("# Notes API\n\nKeeps **short** notes.".getBytes(StandardCharsets.UTF_8));
+
+        assertThat(OpenApiConfig.description(readme)).isEqualTo("# Notes API\n\nKeeps **short** notes.");
+    }
+
+    @Test
+    void usesTheDefaultTextWithoutTheFile() {
+        var missing = new ClassPathResource("no-such-openapi-readme.md");
+
+        assertThat(OpenApiConfig.description(missing)).startsWith("REST API of ");
+    }
+}

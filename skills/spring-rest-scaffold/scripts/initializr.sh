@@ -6,7 +6,7 @@
 #   initializr.sh --out DIR --group G --artifact A [--name N] [--package P]
 #                 [--boot V] [--java 25] [--db none] [--access none|jpa|jdbc]
 #                 [--arch clean] [--cqrs no] [--modulith no] [--observability no]
-#                 [--security no] [--build maven|gradle]
+#                 [--security no] [--keycloak no] [--openapi yes] [--build maven|gradle]
 #
 # At the end it prints: deps=<list> boot=<v> java=<v>
 # On failure it leaves nothing in DIR.
@@ -17,6 +17,7 @@ source "$here/lib/options.sh"
 INITIALIZR="${INITIALIZR_URL:-https://start.spring.io}"
 out="" group="" artifact="" name="" package="" boot="" java=25
 db=none access="" arch=clean cqrs=no modulith=no observability=no security=no build=maven
+openapi=yes keycloak=no
 
 die() { echo "error: $*" >&2; exit 1; }
 
@@ -27,7 +28,7 @@ while (( $# )); do
         --java) java=$2 ;; --db) db=$2 ;; --access) access=$2 ;;
         --arch) arch=$2 ;; --cqrs) cqrs=$2 ;; --modulith) modulith=$2 ;;
         --observability) observability=$2 ;; --security) security=$2 ;;
-        --build) build=$2 ;;
+        --build) build=$2 ;; --openapi) openapi=$2 ;; --keycloak) keycloak=$2 ;;
         *) die "unknown option: $1" ;;
     esac
     shift 2 || die "missing value for $1"
@@ -41,7 +42,8 @@ case $build in
     *) die "--build must be maven or gradle" ;;
 esac
 [[ -n "$access" ]] || { [[ "$db" == none ]] && access=none || access=jpa; }
-validate_options "$db" "$access" "$arch" "$cqrs" "$modulith" "$observability" "$security" || exit 1
+validate_options "$db" "$access" "$arch" "$cqrs" "$modulith" "$observability" "$security" \
+    "$openapi" "$keycloak" || exit 1
 
 if [[ -e "$out" ]] && [[ -n "$(ls -A "$out" 2>/dev/null)" ]]; then
     die "$out exists and is not empty; refusing to overwrite"
@@ -49,7 +51,7 @@ fi
 
 name=${name:-$artifact}
 package=${package:-$(echo "$group.$artifact" | tr -d '-' | tr 'A-Z' 'a-z')}
-deps=$(deps_for "$db" "$access" "$modulith" "$observability" "$security")
+deps=$(deps_for "$db" "$access" "$modulith" "$observability" "$security" "$openapi" "$keycloak")
 
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT

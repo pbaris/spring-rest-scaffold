@@ -2,17 +2,23 @@
 
 When to read this: the user chose `--security yes`.
 
-`apply-assets.sh` already set the JWT `issuer-uri` and `audiences` in `application.properties`, and added
-Keycloak to `compose.yaml` with a realm in `keycloak/` (client `<artifactId>-client`, user `user` /
-`password`). You write `SecurityConfig`, the OpenAPI security scheme and the tests below.
+`apply-assets.sh` already set the JWT `issuer-uri` and `audiences` in `application.properties`:
+
+- with Keycloak, the local Keycloak from `compose.yaml`, with a realm in `keycloak/` (client
+  `<artifactId>-client`, user `user` / `password`);
+- without it, `${OAUTH2_ISSUER_URI}` from the environment, plus a placeholder issuer for the tests in
+  `src/test/resources/config/application.properties`.
+
+With OpenAPI it also wrote `OpenApiConfig` with the bearer scheme (the Authorize button in Swagger UI).
+You write `SecurityConfig` and the tests below.
 
 ## Rules
 
 - Stateless API with JWT bearer tokens only: no sessions, no form login, no HTTP Basic. CSRF protection is off
   because no cookie authenticates a request.
-- Public: `/actuator/health`, Swagger UI (`/swagger-ui.html`, `/swagger-ui/**`) and `/v3/api-docs/**`.
-  Everything else needs a token. `anyRequest().authenticated()` stays the last rule, so new endpoints are
-  protected by default (OWASP API5).
+- Public: `/actuator/health`, and with OpenAPI also Swagger UI (`/swagger-ui.html`, `/swagger-ui/**`) and
+  `/v3/api-docs/**`; without OpenAPI leave those paths out of the rule. Everything else needs a token.
+  `anyRequest().authenticated()` stays the last rule, so new endpoints are protected by default (OWASP API5).
 - Authentication is not authorization. A use case that reads or changes an object checks that the caller may
   access it (OWASP API1). Pass `jwt.getSubject()` from the controller (`@AuthenticationPrincipal Jwt jwt`) to
   the use case when the example needs an owner. The example notes stay shared: no owner column.
@@ -59,25 +65,6 @@ public class SecurityConfig {
 }
 ```
 
-## OpenAPI: the Authorize button in Swagger UI
-
-```java
-package com.acme.app.infrastructure.config;
-
-import io.swagger.v3.oas.annotations.OpenAPIDefinition;
-import io.swagger.v3.oas.annotations.enums.SecuritySchemeType;
-import io.swagger.v3.oas.annotations.security.SecurityRequirement;
-import io.swagger.v3.oas.annotations.security.SecurityScheme;
-import org.springframework.context.annotation.Configuration;
-
-/** Tells Swagger UI that the API takes a JWT bearer token. */
-@Configuration
-@OpenAPIDefinition(security = @SecurityRequirement(name = "bearer"))
-@SecurityScheme(name = "bearer", type = SecuritySchemeType.HTTP, scheme = "bearer", bearerFormat = "JWT")
-public class OpenApiConfig {
-}
-```
-
 ## Tests
 
 - `@WebMvcTest` does not pick up `@Configuration` classes: `@Import(SecurityConfig.class)` and mock the
@@ -85,8 +72,8 @@ public class OpenApiConfig {
 - Call with `jwt()` from `spring-security-test` for the normal cases, and add one call without a token that
   gets `401`.
 - `POST` needs no CSRF token (CSRF is off), but it does need `jwt()`.
-- Full-context tests (`@SpringBootTest`) start without Keycloak: the issuer is only contacted when a real token
-  is checked.
+- Full-context tests (`@SpringBootTest`) start without an identity provider: the issuer is only contacted
+  when a real token is checked.
 
 ```java
 package com.acme.app.web.greeting;

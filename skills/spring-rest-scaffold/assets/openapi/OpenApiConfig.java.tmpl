@@ -1,0 +1,77 @@
+package {{package}};
+
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+
+<!-- if:security -->
+import io.swagger.v3.oas.models.Components;
+<!-- endif:security -->
+import io.swagger.v3.oas.models.OpenAPI;
+import io.swagger.v3.oas.models.info.Info;
+<!-- if:security -->
+import io.swagger.v3.oas.models.security.SecurityRequirement;
+import io.swagger.v3.oas.models.security.SecurityScheme;
+<!-- endif:security -->
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.core.io.Resource;
+
+/**
+ * The OpenAPI document of the API, shown in Swagger UI.
+ *
+ * <p>The API description is the Markdown file {@code src/main/resources/openapi-readme.md}, read at startup when
+ * it exists. Without it, a short default text is used.
+ */
+@Configuration
+public class OpenApiConfig {
+
+    /** Markdown file with the API description, on the classpath. */
+    static final String README = "openapi-readme.md";
+
+    private static final String TITLE = "{{title}}";
+
+    private static final String DEFAULT_DESCRIPTION = "REST API of " + TITLE + ".";
+<!-- if:security -->
+
+    private static final String BEARER = "bearer";
+<!-- endif:security -->
+
+    /**
+     * The title and description of the OpenAPI document.
+     *
+     * @return the OpenAPI model springdoc starts from
+     */
+    @Bean
+    public OpenAPI openApi() {
+<!-- if:security -->
+        // JWT bearer tokens: Swagger UI shows the Authorize button.
+        return new OpenAPI()
+                .info(new Info().title(TITLE).description(description(new ClassPathResource(README))))
+                .addSecurityItem(new SecurityRequirement().addList(BEARER))
+                .components(new Components().addSecuritySchemes(BEARER, new SecurityScheme()
+                        .type(SecurityScheme.Type.HTTP).scheme(BEARER).bearerFormat("JWT")));
+<!-- endif:security -->
+<!-- if:nosecurity -->
+        return new OpenAPI().info(new Info().title(TITLE).description(description(new ClassPathResource(README))));
+<!-- endif:nosecurity -->
+    }
+
+    /**
+     * The API description: the Markdown file when it exists, otherwise the default text.
+     *
+     * @param readme the Markdown file
+     * @return the description, in Markdown
+     */
+    static String description(Resource readme) {
+        if (!readme.exists()) {
+            return DEFAULT_DESCRIPTION;
+        }
+        try {
+            return readme.getContentAsString(StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            throw new UncheckedIOException("Cannot read " + README, e);
+        }
+    }
+}

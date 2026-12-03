@@ -19,7 +19,7 @@ done
 # Step 1: the question list names name and package explicitly (not "derived").
 step1=$(awk '/^## 1\./{f=1; next} /^## /{f=0} f' "$SKILL")
 for o in 'name' 'package' 'groupId' 'artifactId' 'database' 'data access' 'Modulith' 'architecture' 'CQRS' \
-    '.editorconfig' 'checkstyle' 'OpenWiki' 'GitHub Actions' 'Observability' 'Spring Security' 'Spring Boot' 'Java' 'Gradle'; do
+    '.editorconfig' 'checkstyle' 'OpenWiki' 'GitHub Actions' 'Observability' 'Spring Security' 'Keycloak' 'OpenAPI' 'Spring Boot' 'Java' 'Gradle'; do
     grep -qF -- "$o" <<<"$step1" || fail "step 1 does not ask for: $o"
 done
 grep -q 'derive from them' <<<"$step1" && fail "step 1 still says name/package are derived, not asked"
@@ -33,7 +33,7 @@ grep -q 'multiSelect' <<<"$step1" || fail "project files are not a multi-select 
 readme_opts=$(awk '/^## Options$/{f=1; next} /^## /{f=0} f' "$REPO_ROOT/README.md")
 [[ -n "$readme_opts" ]] || fail "README has no '## Options' section"
 for o in 'Target directory' 'groupId' 'artifactId' 'name' 'package' 'Spring Boot' 'Java' 'Build tool' 'Database' 'Data access' \
-    'Spring Modulith' 'Architecture' 'CQRS' '.editorconfig' 'Checkstyle' 'OpenWiki' 'CI' 'Observability' 'Spring Security'; do
+    'Spring Modulith' 'Architecture' 'CQRS' '.editorconfig' 'Checkstyle' 'OpenWiki' 'CI' 'Observability' 'Spring Security' 'Keycloak' 'OpenAPI'; do
     grep -qE -- "^\| \`?$o\`? \|" <<<"$readme_opts" || fail "README options table has no row for: $o"
 done
 

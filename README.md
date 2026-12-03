@@ -106,14 +106,17 @@ The agent asks for these when it starts. Every option can be changed; the defaul
 | Spring Modulith | yes / no | no | |
 | Architecture | `clean`, `layered` | `clean` | with Modulith it applies inside each module |
 | CQRS | yes / no | no | only with a database |
-| Spring Security | yes / no | no | OAuth2 resource server (JWT bearer tokens); Keycloak with a test realm and user through Docker Compose |
+| Spring Security | yes / no | no | OAuth2 resource server (JWT bearer tokens) |
+| Keycloak | yes / no | no | only with Spring Security: a local Keycloak with a test realm and user through Docker Compose; without it the issuer comes from `OAUTH2_ISSUER_URI` |
+| OpenAPI | yes / no | yes | springdoc-openapi and Swagger UI; the API description is read from `src/main/resources/openapi-readme.md` (Markdown) when the file exists |
 | Observability | yes / no | no | Prometheus metrics at `/actuator/prometheus`, OpenTelemetry traces, Grafana at `localhost:3000` through Docker Compose |
 | `.editorconfig` | yes / no | yes | |
 | Checkstyle | yes / no | yes | `checkstyle.xml` in the root, checked by `./mvnw verify` or `./gradlew build` |
 | OpenWiki | yes / no | yes | `openwiki/INSTRUCTIONS.md` and `.openwikiignore` for the project docs |
 | CI | yes / no | yes | GitHub Actions workflow that runs `./mvnw -B verify` on every push to `main` and every pull request |
 
-Always included: Spring Web, Actuator, Validation, Lombok, springdoc-openapi (Swagger UI).
+Always included: Spring Web, Actuator, Validation, Lombok, and virtual threads for requests
+(`spring.threads.virtual.enabled=true`).
 
 You can also give the options in your request, and the agent asks only for the rest, e.g.
 "create a Spring Boot REST API, artifactId orders, postgresql with jdbc, layered, CQRS".
@@ -153,7 +156,8 @@ For portability, the frontmatter has only the fields of the shared spec (`name`,
 | `.editorconfig` | IntelliJ (built in), VS Code (EditorConfig extension) |
 | `lombok.config` | the Lombok compiler |
 | `.gitignore` | Git: personal settings, secrets, logs and build output stay local; rules and docs are shared |
-| `keycloak/<artifactId>-realm.json` | Keycloak (with Spring Security): local realm, client and test user, imported at start |
+| `keycloak/<artifactId>-realm.json` | Keycloak (with the Keycloak option): local realm, client and test user, imported at start |
+| `src/main/resources/openapi-readme.md` | you write it (optional, with OpenAPI): the API description in Markdown, shown in Swagger UI |
 | `compose.yaml` | Docker Compose: `./mvnw spring-boot:run` starts the database (non-embedded databases, except Db2) |
 | `.vscode/` | shared settings and recommended extensions for VS Code |
 | `.github/workflows/ci.yml` | GitHub Actions: `./mvnw -B verify` on every push to `main` and every pull request |

@@ -25,6 +25,19 @@ assert_eq "@AGENTS.md" "$(cat "$p/CLAUDE.md")" "CLAUDE.md imports AGENTS.md"
 assert_contains "$p/pom.xml" 'maven-checkstyle-plugin'
 assert_contains "$p/pom.xml" '\$\{project.basedir\}/checkstyle.xml'
 assert_contains "$p/src/main/resources/application.properties" '^spring.mvc.problemdetails.enabled=true$'
+assert_contains "$p/src/main/resources/application.properties" '^spring.threads.virtual.enabled=true$'
+# OpenAPI (default on): OpenApiConfig loads src/main/resources/openapi-readme.md (Markdown) when it exists.
+oac="$p/src/main/java/com/acme/demo/infrastructure/config/OpenApiConfig.java"
+assert_file "$oac"
+assert_contains "$oac" '^package com\.acme\.demo\.infrastructure\.config;$'
+assert_contains "$oac" '"openapi-readme\.md"'
+assert_contains "$oac" '"demo"'
+assert_not_contains "$oac" '\{\{|SecurityScheme'
+assert_no_file "$p/src/main/resources/openapi-readme.md"
+assert_file "$p/src/test/java/com/acme/demo/infrastructure/config/OpenApiConfigTests.java"
+assert_contains "$p/AGENTS.md" '^## API documentation$'
+assert_contains "$p/AGENTS.md" 'openapi-readme\.md'
+assert_contains "$p/README.md" 'openapi-readme\.md'
 assert_contains "$p/.vscode/settings.json" 'java.checkstyle.configuration'
 assert_contains "$p/.vscode/extensions.json" 'editorconfig.editorconfig'
 assert_file "$p/openwiki/INSTRUCTIONS.md"
@@ -73,6 +86,7 @@ assert_eq 1 "$(grep -c '<artifactId>maven-checkstyle-plugin</artifactId>' "$p/po
 app=$(find "$p/src/main/java" -name '*Application.java')
 assert_eq 1 "$(grep -c 'Entry point of the' "$app")" "javadoc once"
 assert_eq 1 "$(grep -c '^spring.mvc.problemdetails.enabled' "$p/src/main/resources/application.properties")" "problemdetails once"
+assert_eq 1 "$(grep -c '^spring.threads.virtual.enabled' "$p/src/main/resources/application.properties")" "virtual threads once"
 assert_eq 1 "$(grep -c '^### spring-rest-scaffold' "$p/.gitignore")" "gitignore block once"
 
 # --- .gitignore for a team: share the rules and docs, keep personal and generated files out ---
@@ -91,7 +105,9 @@ done
 
 # --- Scenario C: without checkstyle, openwiki and CI ---
 q="$T/c"
-bash "$S/initializr.sh" --out "$q" --group com.acme --artifact demo >/dev/null || fail "initializr failed (c)"
+# A name with quotes and '&': Maven keeps it XML-escaped in pom.xml; README and OpenApiConfig get it as typed.
+bash "$S/initializr.sh" --out "$q" --group com.acme --artifact demo --name 'Demo "Notes" & Co' >/dev/null ||
+    fail "initializr failed (c)"
 bash "$S/apply-assets.sh" --project "$q" "${opts[@]}" --no-checkstyle --no-openwiki --no-ci >/dev/null || fail "apply-assets failed (c)"
 assert_no_file "$q/checkstyle.xml"
 assert_no_file "$q/openwiki/INSTRUCTIONS.md"
@@ -101,6 +117,9 @@ assert_not_contains "$q/README.md" 'Continuous integration'
 assert_not_contains "$q/pom.xml" 'maven-checkstyle-plugin'
 assert_file "$q/.editorconfig"
 assert_file "$q/lombok.config"
+assert_contains "$q/README.md" '^# Demo "Notes" & Co$'
+assert_contains "$q/src/main/java/com/acme/demo/infrastructure/config/OpenApiConfig.java" \
+    'TITLE = "Demo \\"Notes\\" & Co";'
 
 # --- Scenario D: JPA database → changelog and ddl-auto ---
 r="$T/d"
@@ -185,12 +204,17 @@ else
     echo "note: docker not running, skipped observability verify"
 fi
 
-# --- Scenario H: no database + Spring Security → resource server, Keycloak in compose.yaml ---
+# --- Scenario H: no database + Spring Security + Keycloak, layered → resource server, Keycloak in compose.yaml ---
 h="$T/h"
-bash "$S/initializr.sh" --out "$h" --group com.acme --artifact demo --security yes >/dev/null ||
-    fail "initializr failed (h)"
-bash "$S/apply-assets.sh" --project "$h" --db none --access none --arch clean --cqrs no --modulith no \
-    --security yes >/dev/null || fail "apply-assets failed (h)"
+bash "$S/initializr.sh" --out "$h" --group com.acme --artifact demo --arch layered --security yes --keycloak yes \
+    >/dev/null || fail "initializr failed (h)"
+bash "$S/apply-assets.sh" --project "$h" --db none --access none --arch layered --cqrs no --modulith no \
+    --security yes --keycloak yes >/dev/null || fail "apply-assets failed (h)"
+# Layered: OpenApiConfig in config/, with the bearer scheme for the Authorize button in Swagger UI.
+hoac="$h/src/main/java/com/acme/demo/config/OpenApiConfig.java"
+assert_file "$hoac"
+assert_contains "$hoac" 'addSecuritySchemes\(BEARER'
+assert_file "$h/src/test/java/com/acme/demo/config/OpenApiConfigTests.java"
 assert_contains "$h/pom.xml" 'spring-boot-starter-security-oauth2-resource-server'
 hp="$h/src/main/resources/application.properties"
 assert_contains "$hp" '^spring.security.oauth2.resourceserver.jwt.issuer-uri=http://localhost:8180/realms/demo$'
@@ -209,13 +233,38 @@ assert_contains "$h/AGENTS.md" '^## Authentication$'
 assert_not_contains "$p/README.md" 'Authentication'
 assert_not_contains "$p/src/main/resources/application.properties" 'oauth2'
 # A second run adds nothing twice.
-bash "$S/apply-assets.sh" --project "$h" --db none --access none --arch clean --cqrs no --modulith no \
-    --security yes >/dev/null || fail "second run failed (h)"
+bash "$S/apply-assets.sh" --project "$h" --db none --access none --arch layered --cqrs no --modulith no \
+    --security yes --keycloak yes >/dev/null || fail "second run failed (h)"
 assert_eq 1 "$(grep -c '^  keycloak:$' "$h/compose.yaml")" "keycloak service once"
 assert_eq 1 "$(grep -c '^spring.security.oauth2.resourceserver.jwt.issuer-uri=' "$hp")" "issuer-uri once"
 # The context starts without Keycloak: the issuer is only contacted for the first real token.
 (cd "$h" && JAVA_HOME="$jdk" ./mvnw -q -B verify > "$T/h.log" 2>&1) ||
     { fail "security verify failed"; grep -E 'ERROR\]|Caused by' "$T/h.log" | head -5; }
+
+# --- Scenario K: Spring Security without Keycloak, without OpenAPI → issuer from OAUTH2_ISSUER_URI ---
+k="$T/k"
+bash "$S/initializr.sh" --out "$k" --group com.acme --artifact demo --security yes --openapi no >/dev/null ||
+    fail "initializr failed (k)"
+assert_fails bash "$S/apply-assets.sh" --project "$k" --db none --access none --arch clean --cqrs no --modulith no \
+    --keycloak yes
+bash "$S/apply-assets.sh" --project "$k" --db none --access none --arch clean --cqrs no --modulith no \
+    --security yes --openapi no --keycloak no >/dev/null || fail "apply-assets failed (k)"
+assert_not_contains "$k/pom.xml" 'springdoc'
+[[ -z "$(find "$k/src" -name OpenApiConfig.java)" ]] || fail "OpenApiConfig without OpenAPI"
+kp="$k/src/main/resources/application.properties"
+assert_contains "$kp" '^spring.security.oauth2.resourceserver.jwt.issuer-uri=\$\{OAUTH2_ISSUER_URI\}$'
+assert_contains "$kp" '^spring.security.oauth2.resourceserver.jwt.audiences=demo$'
+assert_no_file "$k/compose.yaml"
+assert_no_file "$k/keycloak/demo-realm.json"
+# Tests get a placeholder issuer; it is only contacted for a real token.
+assert_contains "$k/src/test/resources/config/application.properties" \
+    '^spring.security.oauth2.resourceserver.jwt.issuer-uri=http://localhost'
+assert_contains "$k/README.md" 'OAUTH2_ISSUER_URI'
+assert_not_contains "$k/README.md" '[Kk]eycloak|[Ss]wagger|openapi'
+assert_not_contains "$k/AGENTS.md" '[Kk]eycloak|[Ss]wagger|## API documentation'
+assert_contains "$k/AGENTS.md" '^## Authentication$'
+(cd "$k" && JAVA_HOME="$jdk" ./mvnw -q -B verify > "$T/k.log" 2>&1) ||
+    { fail "security without keycloak verify failed"; grep -E 'ERROR\]|Caused by' "$T/k.log" | head -5; }
 
 # --- Scenario J: SQL Server and Db2 → container licence accepted; Db2 gets its container ---
 # (found end-to-end: Testcontainers refuses both images without container-license-acceptance.txt,

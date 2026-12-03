@@ -17,7 +17,10 @@ REST API built with Spring Boot {{boot}} and Java {{java}}.
 | Architecture | {{architecture}} |
 | Spring Modulith | {{modulith}} |
 | CQRS | {{cqrs}} |
+<!-- if:openapi -->
 | API documentation | springdoc-openapi (Swagger UI) |
+<!-- endif:openapi -->
+| Request threads | Virtual threads |
 | Error responses | ProblemDetail (RFC 9457) |
 
 Always included: Spring Web, Spring Boot Actuator, Bean Validation, Lombok.
@@ -89,9 +92,16 @@ The application listens on http://localhost:8080.
 
 ## API
 
+<!-- if:openapi -->
 - Swagger UI: http://localhost:8080/swagger-ui.html
 - OpenAPI description: http://localhost:8080/v3/api-docs
+<!-- endif:openapi -->
 - Health: http://localhost:8080/actuator/health
+<!-- if:openapi -->
+
+The API description on the Swagger UI page comes from `src/main/resources/openapi-readme.md` (Markdown), if
+the file exists; otherwise a short default text is shown. Endpoint descriptions are Markdown too.
+<!-- endif:openapi -->
 
 Errors are returned as `application/problem+json` (ProblemDetail).
 
@@ -197,8 +207,16 @@ The checklist is in [`docs/security/owasp-checklist.md`](docs/security/owasp-che
 
 ### Authentication
 
+<!-- endif:security -->
+<!-- if:security-openapi -->
 Every endpoint needs a JWT bearer token (OAuth2 resource server), except `/actuator/health`, Swagger UI and the
 API docs. The rules are in `SecurityConfig`.
+<!-- endif:security-openapi -->
+<!-- if:security-noopenapi -->
+Every endpoint needs a JWT bearer token (OAuth2 resource server), except `/actuator/health`. The rules are in
+`SecurityConfig`.
+<!-- endif:security-noopenapi -->
+<!-- if:keycloak -->
 
 Locally, `{{run}}` starts Keycloak from `compose.yaml` at http://localhost:8180 (admin console:
 `admin` / `admin`). It imports `keycloak/{{artifact}}-realm.json`: realm `{{artifact}}`, client
@@ -210,10 +228,28 @@ TOKEN=$(curl -s -d grant_type=password -d client_id={{artifact}}-client -d usern
 curl -H "Authorization: Bearer $TOKEN" http://localhost:8080/actuator/health
 ```
 
-In Swagger UI, click **Authorize** and paste the token. The realm, its users and passwords are for local
-development only. In other environments set `SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI` and
-`SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_AUDIENCES` to your identity provider.
-<!-- endif:security -->
+The realm, its users and passwords are for local development only. In other environments set
+`SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI` and `SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_AUDIENCES`
+to your identity provider.
+<!-- endif:keycloak -->
+<!-- if:external-idp -->
+
+Tokens come from your identity provider (OpenID Connect). Set its issuer before you run the application; it
+does not start without it:
+
+```bash
+export OAUTH2_ISSUER_URI=https://idp.example.com/realms/my-realm
+{{run}}
+```
+
+The token's audience must be `{{artifact}}`; set `SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_AUDIENCES` to change
+it. The tests need no identity provider: they use a placeholder issuer from
+`src/test/resources/config/application.properties`.
+<!-- endif:external-idp -->
+<!-- if:security-openapi -->
+
+In Swagger UI, click **Authorize** and paste a token.
+<!-- endif:security-openapi -->
 <!-- if:observability -->
 
 ## Observability

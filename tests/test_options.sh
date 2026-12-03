@@ -20,12 +20,25 @@ assert_eq "$BASE,postgresql,data-jpa,liquibase,testcontainers,docker-compose,pro
 assert_eq "$BASE" "$(deps_for none none no no)" "observability no"
 assert_fails validate_options none none clean no no maybe   # observability not yes/no
 validate_options postgresql jpa clean no no yes || fail "observability rejected"
-# Spring Security: OAuth2 resource server, and Docker Compose for the local Keycloak.
-assert_eq "$BASE,oauth2-resource-server,docker-compose" "$(deps_for none none no no yes)" "security without db"
+# Spring Security: OAuth2 resource server. Keycloak (optional) adds Docker Compose for the local server.
+assert_eq "$BASE,oauth2-resource-server" "$(deps_for none none no no yes)" "security without keycloak"
+assert_eq "$BASE,oauth2-resource-server,docker-compose" "$(deps_for none none no no yes yes yes)" \
+    "security with keycloak"
 assert_eq "$BASE,postgresql,data-jpa,liquibase,testcontainers,docker-compose,prometheus,opentelemetry,oauth2-resource-server" \
-    "$(deps_for postgresql jpa no yes yes)" "security with postgres and observability: docker-compose once"
+    "$(deps_for postgresql jpa no yes yes yes yes)" "keycloak with postgres and observability: docker-compose once"
 assert_fails validate_options none none clean no no no maybe   # security not yes/no
 validate_options none none clean no no no yes || fail "security rejected"
+validate_options none none clean no no no yes yes yes || fail "security with keycloak rejected"
+assert_fails validate_options none none clean no no no no yes yes   # keycloak without security
+assert_fails validate_options none none clean no no no yes yes maybe # keycloak not yes/no
+msg=$(validate_options none none clean no no no no yes yes 2>&1)
+[[ "$msg" == *"Keycloak requires Spring Security"* ]] || fail "Keycloak message unclear: $msg"
+# OpenAPI (springdoc, Swagger UI) is optional; on by default.
+assert_eq "web,actuator,validation,lombok" "$(deps_for none none no no no no)" "no openapi"
+assert_eq "web,actuator,validation,lombok,postgresql,data-jpa,liquibase,testcontainers,docker-compose" \
+    "$(deps_for postgresql jpa no no no no)" "no openapi with postgres"
+assert_fails validate_options none none clean no no no no maybe   # openapi not yes/no
+validate_options none none clean no no no no no || fail "openapi no rejected"
 
 assert_fails validate_options none none clean yes no         # CQRS without a database
 assert_fails validate_options sqlite jpa clean no no         # sqlite not offered

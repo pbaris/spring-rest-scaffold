@@ -25,7 +25,10 @@ Read `references/options.md`. Every option below is the user's to set; never fix
 - database (`none`) and, if any, data access `jpa`/`jdbc` (`jpa`)
 - Spring Modulith yes/no (no), architecture `clean`/`layered` (`clean`), CQRS yes/no (no)
 - Observability yes/no (no): Prometheus metrics, OpenTelemetry traces, Grafana in `compose.yaml`
-- Spring Security yes/no (no): OAuth2 resource server (JWT), Keycloak in `compose.yaml`
+- Spring Security yes/no (no): OAuth2 resource server (JWT); with it, Keycloak yes/no (no): a local Keycloak
+  in `compose.yaml`, otherwise the issuer comes from `OAUTH2_ISSUER_URI`
+- OpenAPI yes/no (yes): springdoc and Swagger UI, `OpenApiConfig` with the API description from
+  `src/main/resources/openapi-readme.md` (Markdown)
 - `.editorconfig`, checkstyle, OpenWiki, CI with GitHub Actions (all yes)
 - Spring Boot (latest stable 4.x, from the Initializr metadata) and Java (25)
 - build tool `maven`/`gradle` (`maven`); Gradle means the Kotlin DSL (`build.gradle.kts`)
@@ -41,12 +44,15 @@ Ask in at most two calls of up to four questions each:
      go in the question text; the user types them through the free-text answer.
    - **Architecture**: `clean`, `layered`.
    - **Features** (`multiSelect`): Spring Modulith, Observability (metrics, traces, local Grafana), Spring
-     Security (JWT resource server, local Keycloak). Say that the default is none.
+     Security (JWT resource server), Keycloak (local identity provider in `compose.yaml`; only with Spring
+     Security). Say that the default is none. Keycloak without Spring Security is not allowed: say so and ask
+     again.
 2. Call two:
    - **Data access**: `jpa`, `jdbc`. Only when database ≠ `none`.
    - **CQRS**: no, yes. Only when database ≠ `none`; with no database, CQRS is no.
-   - **Project files** (`multiSelect`): `.editorconfig`, checkstyle, OpenWiki, CI (GitHub Actions). Say that
-     the user should tick the ones to keep and that the default is all four.
+   - **Project files** (`multiSelect`): OpenAPI (springdoc, Swagger UI), code style (`.editorconfig` and
+     checkstyle), OpenWiki, CI (GitHub Actions). Say that the user should tick the ones to keep, that the
+     default is all four, and that they can keep only one of `.editorconfig` and checkstyle by typing it.
    - **Versions and build**: "Spring Boot <latest> + Java 25, Maven", "Spring Boot <latest> + Java 25,
      Gradle (Kotlin DSL)" and "Change".
 
@@ -75,7 +81,8 @@ use `./gradlew build` for `./mvnw verify`, `./gradlew bootRun` for `./mvnw sprin
 ```bash
 scripts/initializr.sh --out <dir> --group <g> --artifact <a> --name <n> --package <p> \
     --db <db> --access <access> --arch <arch> --cqrs <yes|no> --modulith <yes|no> \
-    --observability <yes|no> --security <yes|no> --build <maven|gradle> --java <v> [--boot <v>]
+    --observability <yes|no> --security <yes|no> --keycloak <yes|no> --openapi <yes|no> \
+    --build <maven|gradle> --java <v> [--boot <v>]
 ```
 
 It refuses a non-empty target directory. Never delete the user's files to make it pass; ask for another directory.
@@ -85,12 +92,14 @@ It refuses a non-empty target directory. Never delete the user's files to make i
 ```bash
 scripts/apply-assets.sh --project <dir> --db <db> --access <access> --arch <arch> \
     --cqrs <yes|no> --modulith <yes|no> --observability <yes|no> \
-    --security <yes|no> [--no-checkstyle] [--no-editorconfig] [--no-openwiki] [--no-ci]
+    --security <yes|no> --keycloak <yes|no> --openapi <yes|no> \
+    [--no-checkstyle] [--no-editorconfig] [--no-openwiki] [--no-ci]
 ```
 
-This puts the rule files in the project root, adds checkstyle to the build (`pom.xml` or `build.gradle.kts`), renders `AGENTS.md` and a
-`README.md` that describes the chosen options, fixes the Initializr code for checkstyle, and prepares Liquibase
-when there is a database. It also installs the OWASP checklist (`docs/security/owasp-checklist.md`) and the
+This puts the rule files in the project root, adds checkstyle to the build (`pom.xml` or `build.gradle.kts`),
+renders `AGENTS.md` and a `README.md` that describes the chosen options, fixes the Initializr code for
+checkstyle, turns on virtual threads, and prepares Liquibase when there is a database. With OpenAPI it writes
+`OpenApiConfig` and its test. It also installs the OWASP checklist (`docs/security/owasp-checklist.md`) and the
 `owasp-review` project skill (`.agents/skills/`, linked from `.claude/skills/`), so every later review checks
 the OWASP lists too.
 
@@ -113,6 +122,8 @@ layer. Keep it minimal: the example shows the structure, it is not business code
 - Schema only through Liquibase changesets.
 - Every public type gets a Javadoc comment.
 - Add the example endpoints (method, path, one-line purpose) to the `## API` section of `README.md`.
+- With OpenAPI: `@Tag` on the example controller, `@Operation(summary, description)` on each method and
+  `@Schema(description)` on the request and response records, descriptions in Markdown (see `AGENTS.md`).
   `README.md` is for the people who work on the project: never mention AI tooling in it (agents, `AGENTS.md`,
   `CLAUDE.md`, OpenWiki).
 
@@ -141,13 +152,14 @@ cd <dir> && git init && git add -A && git commit -m "chore: initial project scaf
 
 Tell the user, briefly:
 
-- the options used and the example endpoints (Swagger UI at `/swagger-ui.html`)
+- the options used and the example endpoints (with OpenAPI: Swagger UI at `/swagger-ui.html`; the API
+  description goes in `src/main/resources/openapi-readme.md`)
 - the rule files in the project root and that `AGENTS.md` holds the rules for future work
 - that every code review checks the OWASP Top 10 and API Security Top 10 (`docs/security/owasp-checklist.md`)
 - IntelliJ: install the CheckStyle-IDEA plugin and point it to `checkstyle.xml`; VS Code: install the
   recommended extensions
-- Spring Security (if chosen): every endpoint except health and API docs needs a token; how to get one from
-  the local Keycloak is in `README.md`
+- Spring Security (if chosen): every endpoint except health (and the API docs) needs a token; with Keycloak,
+  how to get one from the local Keycloak is in `README.md`; without it, set `OAUTH2_ISSUER_URI` before running
 - Observability (if chosen): Grafana at http://localhost:3000 while `./mvnw spring-boot:run` runs
 - how to run it locally: `./mvnw spring-boot:run` (with `compose.yaml`, Docker Compose starts the
   database) or `./mvnw spring-boot:test-run` (Db2)

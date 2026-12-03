@@ -4,7 +4,7 @@
 #
 # Usage:
 #   apply-assets.sh --project DIR --db X --access Y --arch Z --cqrs yes|no --modulith yes|no
-#                   [--observability yes|no] [--security yes|no]
+#                   [--observability yes|no] [--security yes|no] [--keycloak yes|no] [--openapi yes|no]
 #                   [--no-checkstyle] [--no-editorconfig] [--no-openwiki] [--no-ci]
 #
 # Safe to run again: whatever already exists with the same content stays as it is, whatever
@@ -14,7 +14,7 @@ here="$(cd "$(dirname "$0")" && pwd)"
 assets="$here/../assets"
 source "$here/lib/template.sh"
 
-project="" db="" access="" arch="" cqrs="" modulith="" observability=no security=no
+project="" db="" access="" arch="" cqrs="" modulith="" observability=no security=no keycloak=no openapi=yes
 checkstyle=yes editorconfig=yes openwiki=yes ci=yes
 die() { echo "error: $*" >&2; exit 1; }
 
@@ -27,6 +27,7 @@ while (( $# )); do
         --project) project=$2 ;; --db) db=$2 ;; --access) access=$2 ;;
         --arch) arch=$2 ;; --cqrs) cqrs=$2 ;; --modulith) modulith=$2 ;;
         --observability) observability=$2 ;; --security) security=$2 ;;
+        --keycloak) keycloak=$2 ;; --openapi) openapi=$2 ;;
         *) die "unknown option: $1" ;;
     esac
     shift 2 || die "missing value for $1"
@@ -39,13 +40,16 @@ fi
 for v in db access arch cqrs modulith; do [[ -n "${!v}" ]] || die "--$v is required"; done
 [[ $observability == yes || $observability == no ]] || die "--observability must be yes or no"
 [[ $security == yes || $security == no ]] || die "--security must be yes or no"
+[[ $keycloak == yes || $keycloak == no ]] || die "--keycloak must be yes or no"
+[[ $openapi == yes || $openapi == no ]] || die "--openapi must be yes or no"
+[[ $keycloak == no || $security == yes ]] || die "--keycloak yes requires --security yes"
 
 # --- The project's own values and build commands (Maven or Gradle) ---
 pom_value() { # TAG → first <TAG> of the project itself (not of <parent>)
     awk -v tag="$1" '
         /<parent>/ { inparent = 1 } /<\/parent>/ { inparent = 0; next }
         !inparent && index($0, "<" tag ">") { sub(".*<" tag ">", ""); sub("</" tag ">.*", ""); print; exit }
-    ' "$pom"
+    ' "$pom" | sed -e 's/&quot;/"/g' -e "s/&apos;/'/g" -e 's/&lt;/</g' -e 's/&gt;/>/g' -e 's/&amp;/\&/g'
 }
 kts_string() { # KEY → value of KEY = "value" in build.gradle.kts
     sed -n "s/^$1 = \"\(.*\)\"\$/\1/p" "$gradle" | head -n1
@@ -135,6 +139,10 @@ flags=("arch-$arch")
 [[ $openwiki == yes ]] && flags+=(openwiki)
 [[ $observability == yes ]] && flags+=(observability)
 [[ $security == yes ]] && flags+=(security)
+[[ $keycloak == yes ]] && flags+=(keycloak)
+[[ $security == yes && $keycloak == no ]] && flags+=(external-idp)
+[[ $openapi == yes ]] && flags+=(openapi)
+[[ $security == yes ]] && flags+=("security-$([[ $openapi == yes ]] && echo openapi || echo noopenapi)")
 rendered=$(mktemp); agents=$(mktemp); trap 'rm -f "$rendered" "$agents"' EXIT
 render_template "$assets/AGENTS.md.tmpl" "${flags[@]}" > "$rendered"
 fill_placeholders "$rendered" "java=$java" "${build_values[@]}" > "$agents"
@@ -210,6 +218,10 @@ fi
 [[ $ci == yes ]] && readme_flags+=(ci)
 [[ $observability == yes ]] && readme_flags+=(observability)
 [[ $security == yes ]] && readme_flags+=(security)
+[[ $keycloak == yes ]] && readme_flags+=(keycloak)
+[[ $security == yes && $keycloak == no ]] && readme_flags+=(external-idp)
+[[ $openapi == yes ]] && readme_flags+=(openapi)
+[[ $security == yes ]] && readme_flags+=("security-$([[ $openapi == yes ]] && echo openapi || echo noopenapi)")
 
 readme_tmpl=$(mktemp); readme=$(mktemp); workflow=$(mktemp)
 trap 'rm -f "$rendered" "$readme_tmpl" "$readme" "$workflow"' EXIT
@@ -231,6 +243,11 @@ props="$project/src/main/resources/application.properties"
 if ! grep -q '^spring.mvc.problemdetails.enabled=' "$props" 2>/dev/null; then
     printf '\n# API errors are returned as ProblemDetail (RFC 9457).\nspring.mvc.problemdetails.enabled=true\n' >> "$props"
     echo "added: spring.mvc.problemdetails.enabled=true"
+fi
+# Virtual threads for request handling (Java 21+): blocking calls no longer hold a platform thread.
+if ! grep -q '^spring.threads.virtual.enabled=' "$props"; then
+    printf '\n# Requests run on virtual threads.\nspring.threads.virtual.enabled=true\n' >> "$props"
+    echo "added: spring.threads.virtual.enabled=true"
 fi
 
 # --- 7. Database: Liquibase changelog and ddl-auto=validate ---
@@ -344,19 +361,39 @@ while IFS= read -r -d '' tc; do
     echo "changed: $(basename "$tc") (no Grafana LGTM container in tests)"
 done < <(find "$project/src/test" -name TestcontainersConfiguration.java -print0 2>/dev/null)
 
-# --- 9. Spring Security: JWT resource server, Keycloak in compose.yaml for local runs ---
+# --- 9. Spring Security: JWT resource server; Keycloak in compose.yaml for local runs (optional) ---
 if [[ $security == yes ]]; then
-    issuer="http://localhost:8180/realms/$artifact"
     props="$project/src/main/resources/application.properties"
     if ! grep -q '^spring.security.oauth2.resourceserver.jwt.issuer-uri=' "$props" 2>/dev/null; then
         {
-            printf '\n# JWT bearer tokens. Local issuer: Keycloak from compose.yaml. In other environments set\n'
-            printf '# SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI (and _AUDIENCES).\n'
-            printf 'spring.security.oauth2.resourceserver.jwt.issuer-uri=%s\n' "$issuer"
+            if [[ $keycloak == yes ]]; then
+                printf '\n# JWT bearer tokens. Local issuer: Keycloak from compose.yaml. In other environments set\n'
+                printf '# SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI (and _AUDIENCES).\n'
+                printf 'spring.security.oauth2.resourceserver.jwt.issuer-uri=%s\n' "http://localhost:8180/realms/$artifact"
+            else
+                printf '\n# JWT bearer tokens from your identity provider: set OAUTH2_ISSUER_URI (the app does not\n'
+                printf '# start without it). The audience can be changed with SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_AUDIENCES.\n'
+                printf 'spring.security.oauth2.resourceserver.jwt.issuer-uri=${OAUTH2_ISSUER_URI}\n'
+            fi
             printf 'spring.security.oauth2.resourceserver.jwt.audiences=%s\n' "$artifact"
         } >> "$props"
         echo "added: spring.security.oauth2.resourceserver.jwt"
     fi
+fi
+# Without Keycloak, tests get a placeholder issuer: it is only contacted when a real token is checked.
+# classpath:config/application.properties is read on top of application.properties, in tests only.
+if [[ $security == yes && $keycloak == no ]]; then
+    test_props="$project/src/test/resources/config/application.properties"
+    if ! grep -q '^spring.security.oauth2.resourceserver.jwt.issuer-uri=' "$test_props" 2>/dev/null; then
+        mkdir -p "$(dirname "$test_props")"
+        {
+            printf '# Tests only: a placeholder issuer, so the context starts without OAUTH2_ISSUER_URI.\n'
+            printf 'spring.security.oauth2.resourceserver.jwt.issuer-uri=http://localhost:9999/realms/test\n'
+        } >> "$test_props"
+        echo "added: src/test/resources/config/application.properties (test issuer)"
+    fi
+fi
+if [[ $keycloak == yes ]]; then
     realm=$(mktemp); trap 'rm -f "$rendered" "$readme_tmpl" "$readme" "$workflow" "$realm"' EXIT
     fill_placeholders "$assets/keycloak/realm.json.tmpl" "artifact=$artifact" > "$realm"
     install_file "$realm" "keycloak/$artifact-realm.json"
@@ -367,4 +404,22 @@ if [[ $security == yes ]]; then
         cat "$assets/keycloak/compose-service.yaml" >> "$compose"
         echo "added: keycloak service in compose.yaml"
     fi
+fi
+
+# --- 10. OpenAPI: OpenApiConfig with the API description from openapi-readme.md (Markdown) ---
+# Spring configuration of the whole application: infrastructure/config/ (clean) or config/ (layered), in the
+# root package (outside every module with Modulith).
+if [[ $openapi == yes ]]; then
+    [[ $arch == clean ]] && config_package="$package.infrastructure.config" || config_package="$package.config"
+    config_dir=${config_package//.//}
+    # The title is a Java string: escape backslashes and quotes.
+    title=${name//\\/\\\\}; title=${title//\"/\\\"}
+    oa_flags=(); [[ $security == yes ]] && oa_flags+=(security) || oa_flags+=(nosecurity)
+    oa_rendered=$(mktemp); oa_config=$(mktemp); oa_tests=$(mktemp)
+    trap 'rm -f "$rendered" "$readme_tmpl" "$readme" "$workflow" "${realm:-}" "$oa_rendered" "$oa_config" "$oa_tests"' EXIT
+    render_template "$assets/openapi/OpenApiConfig.java.tmpl" "${oa_flags[@]}" > "$oa_rendered"
+    fill_placeholders "$oa_rendered" "package=$config_package" "title=$title" > "$oa_config"
+    install_file "$oa_config" "src/main/java/$config_dir/OpenApiConfig.java"
+    fill_placeholders "$assets/openapi/OpenApiConfigTests.java.tmpl" "package=$config_package" > "$oa_tests"
+    install_file "$oa_tests" "src/test/java/$config_dir/OpenApiConfigTests.java"
 fi
