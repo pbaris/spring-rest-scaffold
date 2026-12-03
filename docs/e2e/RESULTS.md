@@ -40,8 +40,24 @@ Common to b and c: rule files in the root, no `application.yaml`, one commit.
 6. **GNU-only commands** (final review): `grep -P`, `sed -i` broke on macOS. → portable versions,
    `tests/test_portability.sh`.
 
+## Independent runs (2026-12-03)
+
+Fresh `claude -p` sessions (Claude Code 2.1.335) in empty folders, with the skill installed globally and the
+options given in the prompt (non-interactive, so the clickable questions of step 1 were not exercised).
+The system `java` was 21; both agents found JDK 25 through `check-env.sh` on their own.
+
+| # | Combination | `./mvnw verify` (rerun by hand) | Notes |
+|---|---|---|---|
+| b2 | `postgresql` + JPA, clean, CQRS, Modulith, name "Notes Service" | BUILD SUCCESS (14 tests) | `ModularityTests`, Testcontainers PostgreSQL |
+| c2 | `h2` + JDBC, layered | BUILD SUCCESS (8 tests) | |
+
+Checked in both: one commit `chore: initial project scaffold` with no attribution lines, rule files in the
+root, XML changelogs only, no YAML, generated `README.md` with the example endpoints in `## API` and nothing
+about AI tooling, entities with `@Getter`/`@Setter`/`@EqualsAndHashCode` on the id and no `@Data`.
+Nothing in the skill had to change. Initializr picked Spring Modulith `2.2.0-M1` (a milestone) for Boot 4.2.0.
+
 ## Still open
 
 - Oracle, SQL Server, DB2, MariaDB: not tested (large images). They may need similar type settings.
-- An independent run with `claude -p` after `claude auth login`, for the three combinations.
+- The clickable questions of step 1 in an interactive session.
 - A run with OpenCode.
