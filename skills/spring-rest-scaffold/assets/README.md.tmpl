@@ -27,9 +27,13 @@ Always included: Spring Web, Spring Boot Actuator, Bean Validation, Lombok.
 Requirements:
 
 - JDK {{java}} or newer
-<!-- if:container-db -->
+<!-- if:compose -->
+- Docker, for the tests (Testcontainers) and for running the application locally (Docker Compose starts
+  {{database}})
+<!-- endif:compose -->
+<!-- if:testcontainers-run -->
 - Docker, for the tests and for running the application locally (Testcontainers starts {{database}})
-<!-- endif:container-db -->
+<!-- endif:testcontainers-run -->
 
 Build and run all checks:
 
@@ -51,7 +55,23 @@ Run the application:
 
 The embedded {{database}} database runs inside the application. By default its data is lost on restart.
 <!-- endif:embedded-db -->
-<!-- if:container-db -->
+<!-- if:compose -->
+```bash
+./mvnw spring-boot:run
+```
+
+This starts {{database}} from `compose.yaml` with Docker Compose and connects the application to it, so no
+local database is needed. The container is stopped when the application stops; its data stays until you run
+`docker compose down`. The credentials in `compose.yaml` are for local development only.
+
+To use your own database instead, put the `spring.datasource.*` properties and
+`spring.docker.compose.enabled=false` in `src/main/resources/application-local.properties` and run:
+
+```bash
+./mvnw spring-boot:run -Dspring-boot.run.profiles=local
+```
+<!-- endif:compose -->
+<!-- if:testcontainers-run -->
 ```bash
 ./mvnw spring-boot:test-run
 ```
@@ -63,7 +83,7 @@ needed. To use your own database instead, put the `spring.datasource.*` properti
 ```bash
 ./mvnw spring-boot:run -Dspring-boot.run.profiles=local
 ```
-<!-- endif:container-db -->
+<!-- endif:testcontainers-run -->
 
 The application listens on http://localhost:8080.
 

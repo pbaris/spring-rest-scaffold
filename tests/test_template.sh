@@ -54,6 +54,15 @@ for fl in "arch-clean nodb" "arch-layered db container-db jpa cqrs modulith chec
     done
 done
 
+# Container databases run locally with Docker Compose; Db2 (no Compose support) with Testcontainers.
+render_template "$R" arch-clean db container-db compose jpa > "$T/readme-compose" || fail "README render failed: compose"
+assert_contains "$T/readme-compose" '^\./mvnw spring-boot:run$'
+assert_contains "$T/readme-compose" 'compose\.yaml'
+assert_contains "$T/readme-compose" 'spring.docker.compose.enabled=false'
+assert_not_contains "$T/readme-compose" 'spring-boot:test-run'
+render_template "$R" arch-clean db container-db testcontainers-run jdbc > "$T/readme-tc" || fail "README render failed: no compose"
+assert_contains "$T/readme-tc" 'spring-boot:test-run'
+assert_not_contains "$T/readme-tc" 'compose\.yaml'
 render_template "$R" arch-clean nodb ci > "$T/readme-ci" || fail "README render failed: ci"
 assert_contains "$T/readme-ci" '^## Continuous integration$'
 render_template "$R" arch-clean nodb > "$T/readme-noci"

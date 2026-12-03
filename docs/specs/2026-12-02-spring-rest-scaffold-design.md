@@ -258,3 +258,6 @@ In detail:
   `owasp-review` (`.agents/skills/`, linked from `.claude/skills/`). The first build gets the same review.
 - New option CI (default yes, `--no-ci`): `.github/workflows/ci.yml` runs `./mvnw -B verify` with the
   project's Java on every push to `main` and every pull request, with read-only permissions.
+- Non-embedded databases with Docker Compose support (PostgreSQL, MySQL, MariaDB, SQL Server, Oracle) get
+  Initializr's `docker-compose` dependency and `compose.yaml`: `./mvnw spring-boot:run` starts the database.
+  Db2 keeps `spring-boot:test-run` (Testcontainers), because Spring Boot has no Compose support for it.

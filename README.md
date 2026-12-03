@@ -19,7 +19,7 @@ You tell the agent "create a new Spring Boot REST API". The agent:
 |---|---|
 | `bash`, `curl`, `unzip`, `jq`, `git` | the scripts of the skill |
 | JDK 25 or newer | building the generated project (`JAVA_HOME` may point to it; the system `java` can be older) |
-| Docker | only for databases that are not embedded (tests run them with Testcontainers) |
+| Docker | only for databases that are not embedded (tests run them with Testcontainers, `spring-boot:run` with Docker Compose) |
 | Network access to start.spring.io | downloading the base project |
 
 An agent that supports Agent Skills: Claude Code, OpenCode, Codex or similar.
@@ -150,6 +150,7 @@ For portability, the frontmatter has only the fields of the shared spec (`name`,
 | `.editorconfig` | IntelliJ (built in), VS Code (EditorConfig extension) |
 | `lombok.config` | the Lombok compiler |
 | `.gitignore` | Git: personal settings, secrets, logs and build output stay local; rules and docs are shared |
+| `compose.yaml` | Docker Compose: `./mvnw spring-boot:run` starts the database (non-embedded databases, except Db2) |
 | `.vscode/` | shared settings and recommended extensions for VS Code |
 | `.github/workflows/ci.yml` | GitHub Actions: `./mvnw -B verify` on every push to `main` and every pull request |
 | `openwiki/INSTRUCTIONS.md` | [OpenWiki](https://docs.langchain.com/oss/openwiki/overview): short (caveman) documentation style |

@@ -133,6 +133,8 @@ Tell the user, briefly:
 - that every code review checks the OWASP Top 10 and API Security Top 10 (`docs/security/owasp-checklist.md`)
 - IntelliJ: install the CheckStyle-IDEA plugin and point it to `checkstyle.xml`; VS Code: install the
   recommended extensions
+- how to run it locally: `./mvnw spring-boot:run` (with `compose.yaml`, Docker Compose starts the
+  database) or `./mvnw spring-boot:test-run` (Db2)
 - CI (if chosen): `.github/workflows/ci.yml` runs `./mvnw -B verify` once the project is pushed to GitHub
 - OpenWiki (if chosen): run `openwiki --init` in the project to generate the docs (it needs an API key or
   `openwiki integrations install <agent>`); the style rules are already in `openwiki/INSTRUCTIONS.md`

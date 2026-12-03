@@ -156,6 +156,7 @@ else
     readme_flags+=(db "$access")
     source "$here/lib/options.sh"
     is_embedded "$db" && readme_flags+=(embedded-db) || readme_flags+=(container-db)
+    if uses_compose "$db"; then readme_flags+=(compose); elif ! is_embedded "$db"; then readme_flags+=(testcontainers-run); fi
 fi
 [[ $cqrs == yes ]] && readme_flags+=(cqrs)
 [[ $modulith == yes ]] && readme_flags+=(modulith)

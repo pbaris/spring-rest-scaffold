@@ -25,6 +25,8 @@ assert_contains "$T/b/pom.xml" 'spring-boot-starter-data-jpa'
 assert_contains "$T/b/pom.xml" 'spring-boot-starter-liquibase'
 assert_contains "$T/b/pom.xml" 'testcontainers'
 assert_contains "$T/b/pom.xml" 'spring-modulith'
+assert_contains "$T/b/pom.xml" 'spring-boot-docker-compose'
+assert_contains "$T/b/compose.yaml" 'postgres'
 [[ -n "$(find "$T/b/src/test" -name TestcontainersConfiguration.java)" ]] || fail "no TestcontainersConfiguration"
 
 # 3. H2 + JDBC: embedded, no testcontainers

@@ -128,11 +128,12 @@ assert_contains "$cl/changes/000-modulith-event-publication.xml" 'tableName="eve
 assert_contains "$cl/db.changelog-master.xml" '<include file="changes/000-modulith-event-publication.xml" relativeToChangelogFile="true"/>'
 [[ -z "$(find "$cl" -name '*.yaml')" ]] || fail "yaml changelogs left in $cl"
 rd="$m/README.md"
+assert_contains "$rd" 'compose\.yaml'
 assert_contains "$rd" '^\| Database \| PostgreSQL \|$'
 assert_contains "$rd" '^\| Data access \| Spring Data JPA \|$'
 assert_contains "$rd" '^\| Spring Modulith \| Yes \|$'
 assert_contains "$rd" 'db\.changelog-master\.xml'
-assert_contains "$rd" 'spring-boot:test-run'
+assert_not_contains "$rd" 'spring-boot:test-run'   # PostgreSQL runs with Docker Compose
 assert_contains "$rd" 'Docker'
 assert_contains "$rd" 'ModularityTests'
 assert_not_contains "$rd" '\{\{|[Oo]pen[Ww]iki|[Aa]gent'

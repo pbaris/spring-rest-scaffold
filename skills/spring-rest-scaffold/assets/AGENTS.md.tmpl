@@ -99,6 +99,8 @@ application/<feature>/query/     GetNoteQuery (record) + GetNoteHandler
   `db.changelog-master.xml`. Changelogs are XML only. Never edit a changeset that has already been applied.
 - JPA runs with `spring.jpa.hibernate.ddl-auto=validate`: Hibernate checks the schema, it never changes it.
 - Tests against the database use Testcontainers when the database is not embedded (needs Docker).
+- If there is a `compose.yaml`, `./mvnw spring-boot:run` starts the database with Docker Compose. Keep its
+  image the same as in `TestcontainersConfiguration`. Its credentials are for local development only.
 
 <!-- endif:db -->
 ## Configuration

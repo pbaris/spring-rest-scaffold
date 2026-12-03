@@ -19,7 +19,12 @@ _in_list() { # VALUE "LIST"
     [[ " $2 " == *" $1 "* ]]
 }
 
+# Databases Spring Boot can start with Docker Compose for `spring-boot:run` (compose.yaml from Initializr).
+# Db2 is missing: Boot has no Compose support for it, so it runs with Testcontainers only.
+COMPOSE_DBS="postgresql mysql mariadb sqlserver oracle"
+
 is_embedded() { _in_list "$1" "$EMBEDDED_DBS"; }
+uses_compose() { _in_list "$1" "$COMPOSE_DBS"; }
 
 # validate_options DB ACCESS ARCH CQRS MODULITH
 # Returns 0 if the combination is allowed, otherwise prints the reason to stderr.
@@ -49,6 +54,7 @@ deps_for() {
     if [[ "$db" != none ]]; then
         deps+=",$db,data-$access,liquibase"
         is_embedded "$db" || deps+=",testcontainers"
+        uses_compose "$db" && deps+=",docker-compose"
     fi
     [[ "$modulith" == yes ]] && deps+=",modulith"
     echo "$deps"

@@ -5,7 +5,12 @@ source "$SKILL_DIR/scripts/lib/options.sh"
 
 BASE="web,actuator,validation,lombok,springdoc-openapi"
 assert_eq "$BASE" "$(deps_for none none no)" "no db"
-assert_eq "$BASE,postgresql,data-jpa,liquibase,testcontainers" "$(deps_for postgresql jpa no)" "postgres jpa"
+assert_eq "$BASE,postgresql,data-jpa,liquibase,testcontainers,docker-compose" "$(deps_for postgresql jpa no)" "postgres jpa"
+# Spring Boot has no Docker Compose support for Db2: Initializr would write an empty compose.yaml.
+assert_eq "$BASE,db2,data-jdbc,liquibase,testcontainers" "$(deps_for db2 jdbc no)" "db2 has no docker-compose"
+uses_compose postgresql || fail "postgresql should use Docker Compose"
+uses_compose h2 && fail "h2 should not use Docker Compose"
+uses_compose db2 && fail "db2 should not use Docker Compose"
 assert_eq "$BASE,h2,data-jdbc,liquibase,modulith" "$(deps_for h2 jdbc yes)" "h2 has no testcontainers"
 assert_eq "$BASE,modulith" "$(deps_for none none yes)" "modulith without db"
 

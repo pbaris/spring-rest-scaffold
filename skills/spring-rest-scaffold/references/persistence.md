@@ -80,5 +80,9 @@ If validation reports a "wrong column type", fix the mapping (property or `@Jdbc
   - Embedded database: no extra annotations.
 - The generated `*ApplicationTests` (full context) already imports `TestcontainersConfiguration` for
   non-embedded databases. Keep it.
+- Local runs: PostgreSQL, MySQL, MariaDB, SQL Server and Oracle get `compose.yaml` and
+  `spring-boot-docker-compose`, so `./mvnw spring-boot:run` starts the database. Keep the image in
+  `compose.yaml` the same as in `TestcontainersConfiguration`. Db2 has no Compose support: use
+  `./mvnw spring-boot:test-run`. Compose is skipped in tests.
 - Non-embedded databases need Docker for `./mvnw verify`. If Docker is not available, say so clearly; do not
   report the build as passing.

@@ -31,7 +31,9 @@ If the user asks for a combination that is not allowed, explain why in one sente
   `README.md` (the chosen options, build/run, API, structure; nothing about AI tooling),
   `docs/security/owasp-checklist.md` and the `owasp-review` project skill.
 - Database: driver + `data-jpa`/`data-jdbc` + `liquibase`. Non-embedded databases also get `testcontainers`
-  (tests need Docker). Embedded: `h2`, `hsql`, `derby`.
+  (tests need Docker). Embedded: `h2`, `hsql`, `derby`. `postgresql`, `mysql`, `mariadb`, `sqlserver` and
+  `oracle` also get `docker-compose` (Initializr writes `compose.yaml`), so `spring-boot:run` starts the
+  database locally; `db2` has no Compose support and runs with `spring-boot:test-run`.
 - Modulith: `modulith` + a `ModularityTests` test (you write it, see `modulith.md`).
 
 ## Script flags
