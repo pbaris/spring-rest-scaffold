@@ -42,11 +42,13 @@ The options:
 
 **Let the user click, not type.** Use your structured question tool (`AskUserQuestion` in Claude Code, the
 `question` tool in OpenCode, or your harness's equivalent). Put the default first and mark it "(Recommended)".
-Ask in at most two calls of up to four questions each:
+Ask in the calls below, in this order, one call at a time. A "Change" answer is followed at once by its own
+call for those values, before the next call: never ask them later, and never as a plain-text request in the chat.
 
-1. Call one:
-   - **Project**: one option that shows the computed values in its description (groupId, artifactId,
-     package, and the directory the project goes in), and a second option, "Change".
+1. **Project** (alone): one option that shows the computed values in its description (groupId, artifactId,
+   package, and the directory the project goes in), and a second option, "Change".
+   - If "Change": the next call asks groupId, artifactId, package, one question per value (three questions).
+2. Then, in one call:
    - **Database**: `none`, `postgresql`, `mysql`, `h2`. The others (`mariadb sqlserver oracle db2 hsql derby`)
      go in the question text; the user types them through the free-text answer.
    - **Architecture**: `clean`, `layered`.
@@ -54,7 +56,7 @@ Ask in at most two calls of up to four questions each:
      Security (JWT resource server), Keycloak (local identity provider in `compose.yaml`; only with Spring
      Security). Say that the default is none. Keycloak without Spring Security is not allowed: say so and ask
      again.
-2. Call two:
+3. Then, in one call:
    - **Data access and CQRS**: `jpa`, `jdbc`, `jpa + CQRS`, `jdbc + CQRS`. Only when database ≠ `none`;
      with no database, CQRS is no.
    - **API** (`multiSelect`): OpenAPI with Swagger UI, OpenAPI with Scalar, error handling
@@ -63,19 +65,14 @@ Ask in at most two calls of up to four questions each:
    - **Project files** (`multiSelect`): code style (`.editorconfig` and checkstyle), OpenWiki, CI (GitHub
      Actions). Say that the user should tick the ones to keep, that the default is all three, and that they
      can keep only one of `.editorconfig` and checkstyle by typing it.
-   - **Versions and build**: "Spring Boot <latest> + Java 25, Maven", "Spring Boot <latest> + Java 25,
+   - **Versions and build** (last): "Spring Boot <latest> + Java 25, Maven", "Spring Boot <latest> + Java 25,
      Gradle (Kotlin DSL)" and "Change".
+   - If "Change": the next call asks Spring Boot, Java, build tool, one question per value (three questions).
 
-If the user picks "Change" (in **Project** or in **Versions and build**), ask for those values with the same
-tool right away, in one more call: one question per value, never a plain-text request in the chat.
-
-- **Project**: groupId, artifactId, package (three questions).
-- **Versions and build**: Spring Boot, Java, build tool (three questions).
-
-In each question, put the current value first, marked "(Recommended)", and one other sensible value second
-(e.g. groupId `com.<name>` from `git config user.name`, Java `26`). Say in the question text that any other
-value is typed in the free-text answer. When the artifactId changes, compute the package again from the new
-values, unless the user typed a package too.
+In each "Change" question, put the current value first, marked "(Recommended)", and one other sensible value
+second (e.g. groupId `com.<name>` from `git config user.name`, Java `26`). Say in the question text that any
+other value is typed in the free-text answer. When the artifactId changes, compute the package again from the
+new values, unless the user typed a package too.
 Fallback: if there is no such tool, ask everything in one message, with each option's choices and its default,
 so the user can answer "ok" or change only what they want.
 

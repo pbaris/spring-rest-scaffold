@@ -29,9 +29,12 @@ grep -qE '^- name: always the artifactId$' <<<"$step1" || fail "step 1 does not 
 grep -qE '^- target directory: the current folder if it is empty, otherwise `\./<artifactId>`$' <<<"$step1" ||
     fail "step 1 does not fix the target directory"
 # "Change" opens questions with the tool, one per value, not a request to type in the chat.
-grep -q 'one question per value, never a plain-text request in the chat' <<<"$step1" ||
+grep -q 'never as a plain-text request in the chat' <<<"$step1" ||
     fail "Change is not asked with the structured question tool"
-grep -qE 'groupId, artifactId, package \(three questions\)' <<<"$step1" || fail "Change in Project does not ask the three values"
+grep -qE 'groupId, artifactId, package, one question per value' <<<"$step1" || fail "Change in Project does not ask the three values"
+# ... right after the Change answer, before the other options: Project is asked alone, first.
+grep -qE '^1\. \*\*Project\*\* \(alone\)' <<<"$step1" || fail "Project is not asked alone, first"
+grep -q 'followed at once by its own' <<<"$step1" || fail "Change values are not asked right after Change"
 
 # Options are shown as buttons (structured question tool), with a text fallback.
 grep -q 'AskUserQuestion' <<<"$step1" || fail "step 1 does not use the structured question tool"

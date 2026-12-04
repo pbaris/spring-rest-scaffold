@@ -106,6 +106,8 @@ Docker Desktop must run Linux containers (the default). WSL also works, if the a
 
 ## Usage
 
+### Create a project
+
 Ask in plain words. You can give some options up front, and the agent asks only for the rest:
 
 ```
@@ -113,6 +115,25 @@ Ask in plain words. You can give some options up front, and the agent asks only 
 ```
 
 In Claude Code you can also start it with `/spring-rest-scaffold:spring-rest-scaffold`.
+
+### Work in the project
+
+The project's own `README.md` has the details. The things you will use most:
+
+| Task | How |
+|---|---|
+| Build and test | `./mvnw verify` (Gradle: `./gradlew build`). Checkstyle runs too and fails the build on a violation. |
+| Run | `./mvnw spring-boot:run` (Gradle: `./gradlew bootRun`). A database in `compose.yaml` starts with it (needs Docker). |
+| Describe the API | Write `src/main/resources/openapi-readme.md` in Markdown: what the API is for, authentication, errors. It becomes the description at the top of Swagger UI or Scalar after a restart. |
+| Document an endpoint | `@Tag` on the controller, `@Operation(summary, description)` on each method, `@Schema(description)` on request and response records. Markdown works in all of them. |
+| Open the API docs | Swagger UI: http://localhost:8080/swagger-ui.html, Scalar: http://localhost:8080/scalar, OpenAPI JSON: http://localhost:8080/v3/api-docs |
+| Change the database | Add a Liquibase changeset under `src/main/resources/db/changelog/changes/` and include it from `db.changelog-master.xml`. Never edit an applied one. |
+| Return an error | Throw your own exception with `@ResponseStatus`, e.g. `NoteNotFoundException`. It comes back as ProblemDetail. |
+| Keep local settings | Put them in `application-local.properties` or `.env`. Both are git-ignored. |
+| Get a token (Keycloak) | `compose.yaml` starts Keycloak with the test user `user` / `password`. The project README has the `curl` command. |
+| Work with an agent | Agents read `AGENTS.md` (Claude Code through `CLAUDE.md`), so new code follows the same architecture, CQRS, Lombok and style rules. Ask "review my changes" for a review with the OWASP checklist. |
+
+Some rows apply only with their option (database, OpenAPI, Spring Security with Keycloak).
 
 ## Options
 
