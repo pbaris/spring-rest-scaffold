@@ -311,3 +311,6 @@ In detail:
   `marketplace.json` with `"source": "./"`. No `version`, so every pushed commit is an update (the commit SHA
   is the version). `LICENSE` holds the MIT text that `SKILL.md` declares. `install.sh` stays for other agents.
   The README's installation is split per operating system, then per way of installing.
+- The marketplace moved to its own repo, `pbaris/claude-plugins` (marketplace name `pbaris`), so it can list
+  more plugins. Its entry points here with `"source": {"source": "github", "repo": "pbaris/spring-rest-scaffold"}`.
+  This repo keeps only `.claude-plugin/plugin.json`.

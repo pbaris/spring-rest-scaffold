@@ -85,11 +85,11 @@ the agent must also run inside WSL.
 
 #### Claude Code: as a plugin
 
-This repository is also a plugin marketplace, named `pbaris`. The same commands work on Linux, macOS and
-Windows:
+The plugin is listed in the `pbaris` marketplace ([pbaris/claude-plugins](https://github.com/pbaris/claude-plugins)).
+The same commands work on Linux, macOS and Windows:
 
 ```bash
-claude plugin marketplace add pbaris/spring-rest-scaffold
+claude plugin marketplace add pbaris/claude-plugins
 ```
 
 ```bash
@@ -99,7 +99,7 @@ claude plugin install spring-rest-scaffold@pbaris
 Or inside a Claude Code session (2.1.275 or later), in one step:
 
 ```
-/plugin install spring-rest-scaffold --marketplace pbaris/spring-rest-scaffold
+/plugin install spring-rest-scaffold --marketplace pbaris/claude-plugins
 ```
 
 Start a **new** session (a running session does not see new skills) in an empty folder and ask: "create a new
