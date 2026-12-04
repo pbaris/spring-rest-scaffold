@@ -24,9 +24,45 @@ You tell the agent "create a new Spring Boot REST API". The agent:
 
 An agent that supports Agent Skills: Claude Code, OpenCode, Codex or similar.
 
-Linux, macOS and Windows. On Windows the scripts run in Git Bash (comes with Git for Windows) or WSL, not
-in PowerShell or cmd. `install.sh` makes symlinks: in Git Bash turn on Developer Mode and set
-`MSYS=winsymlinks:nativestrict`, otherwise `ln -s` makes a copy that does not follow the repo.
+Linux, macOS and Windows. macOS follows the same steps as Linux. Windows needs a few more, below.
+
+#### On Windows
+
+The scripts are bash: they run in Git Bash, not in PowerShell or cmd. Claude Code on Windows runs its
+commands in Git Bash too.
+
+1. Install [Git for Windows](https://gitforwindows.org/): it brings Git Bash, `git` and `curl`.
+2. Install `jq`, which Git for Windows does not have, then open a new Git Bash window:
+
+   ```powershell
+   winget install jqlang.jq
+   ```
+
+3. Install a JDK 25 and set `JAVA_HOME` to it.
+4. Turn on Developer Mode (Settings → System → For developers). Without it Windows lets only administrators
+   make symlinks.
+5. Make `ln -s` in Git Bash create real symlinks. Without this setting it silently makes a copy, which does
+   not follow `git pull`. Set it as a Windows user variable, so the agent sees it too (it also makes a link,
+   in the generated project), then open new windows:
+
+   ```powershell
+   setx MSYS winsymlinks:nativestrict
+   ```
+
+6. Check the tools (after step 2 below, from the clone):
+
+   ```bash
+   bash skills/spring-rest-scaffold/scripts/check-env.sh --java 25
+   ```
+
+   It prints a `PROBLEM:` line for each missing tool (`curl`, `unzip`, `jq`, `git`, Java); no output means
+   all is well.
+
+Then follow the steps below in Git Bash. There `~` is your user folder (`C:\Users\<name>`), so the links
+land in `%USERPROFILE%\.claude\skills`, where Claude Code reads them. For databases, Docker Desktop must run
+Linux containers (its default).
+
+WSL works too: there everything is as on Linux, but the agent must also run inside WSL.
 
 ### 2. Download the repository
 
