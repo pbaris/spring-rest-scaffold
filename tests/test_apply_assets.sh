@@ -213,11 +213,11 @@ bash "$S/apply-assets.sh" --project "$y" --db mysql --access jpa --arch clean --
     fail "apply-assets failed (f)"
 assert_contains "$y/src/main/resources/application.properties" '^spring.jpa.properties.hibernate.type.preferred_uuid_jdbc_type=CHAR$'
 assert_not_contains "$m/src/main/resources/application.properties" 'preferred_uuid_jdbc_type'   # postgresql: native uuid
-if docker info >/dev/null 2>&1; then
+if linux_docker; then
     (cd "$y" && JAVA_HOME="$jdk" ./mvnw -q -B verify > "$T/f.log" 2>&1) ||
         { fail "mysql+jpa+modulith verify failed"; grep -E 'Schema validation|ERROR\]' "$T/f.log" | head -5; }
 else
-    echo "note: docker not running, skipped mysql verify"
+    echo "note: no Linux Docker engine, skipped mysql verify"
 fi
 
 # --- Scenario G: PostgreSQL + observability → metrics endpoint, Grafana stack only in compose.yaml ---
@@ -244,11 +244,11 @@ assert_contains "$g/README.md" '/actuator/prometheus'
 assert_contains "$g/AGENTS.md" '^## Observability$'
 assert_not_contains "$p/README.md" '^## Observability$'
 assert_not_contains "$p/src/main/resources/application.properties" 'prometheus'
-if docker info >/dev/null 2>&1; then
+if linux_docker; then
     (cd "$g" && JAVA_HOME="$jdk" ./mvnw -q -B verify > "$T/g.log" 2>&1) ||
         { fail "postgres+observability verify failed"; grep -E 'ERROR\]' "$T/g.log" | head -5; }
 else
-    echo "note: docker not running, skipped observability verify"
+    echo "note: no Linux Docker engine, skipped observability verify"
 fi
 
 # --- Scenario H: no database + Spring Security + Keycloak, layered → resource server, Keycloak in compose.yaml ---
@@ -376,11 +376,11 @@ assert_contains "$p/README.md" '^\| Build \| Maven \(wrapper included\) \|$'
 bash "$S/apply-assets.sh" --project "$k" --db postgresql --access jpa --arch clean --cqrs no --modulith no >/dev/null ||
     fail "second run failed (i)"
 assert_eq 1 "$(grep -c '^checkstyle {' "$kb")" "checkstyle block once"
-if docker info >/dev/null 2>&1; then
+if linux_docker; then
     (cd "$k" && JAVA_HOME="$jdk" ./gradlew -q build > "$T/i.log" 2>&1) ||
         { fail "gradle build failed"; grep -iE 'error|failed|warning' "$T/i.log" | head -8; }
 else
-    echo "note: docker not running, skipped gradle build"
+    echo "note: no Linux Docker engine, skipped gradle build"
 fi
 
 # --- An existing file with different content is not replaced ---

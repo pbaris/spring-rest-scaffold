@@ -24,6 +24,10 @@ You tell the agent "create a new Spring Boot REST API". The agent:
 
 An agent that supports Agent Skills: Claude Code, OpenCode, Codex or similar.
 
+Linux, macOS and Windows. On Windows the scripts run in Git Bash (comes with Git for Windows) or WSL, not
+in PowerShell or cmd. `install.sh` makes symlinks: in Git Bash turn on Developer Mode and set
+`MSYS=winsymlinks:nativestrict`, otherwise `ln -s` makes a copy that does not follow the repo.
+
 ### 2. Download the repository
 
 Clone it to a folder you keep. The installation links to this folder, so do not delete or move it afterwards.
@@ -199,10 +203,11 @@ tests/run.sh --offline     # fast, no network
 tests/run.sh               # everything: downloads projects and runs Maven and Gradle
 ```
 
-The network tests need JDK 25: set `JAVA25_HOME`, otherwise it is found through sdkman. They also need Docker
-(Testcontainers).
+The network tests need JDK 25: set `JAVA25_HOME`, otherwise it is found through sdkman. The builds with a
+database also need Docker with Linux containers (Testcontainers); without it they are skipped with a note.
 
 GitHub Actions (`.github/workflows/tests.yml`) runs the whole suite on every push to `main` and every pull
-request, on Ubuntu with JDK 25 and Docker. It can also be started by hand from the Actions tab.
+request, with JDK 25, on Ubuntu, macOS and Windows (Git Bash). Only the Ubuntu runner has Docker with Linux
+containers, so the database builds run there only. It can also be started by hand from the Actions tab.
 `tests/test_references.sh` checks that every Java example in the references passes checkstyle, because the
 agent copies them. `tests/test_english.sh` keeps the repo in English.

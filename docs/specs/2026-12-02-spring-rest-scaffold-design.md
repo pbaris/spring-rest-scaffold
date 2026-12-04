@@ -304,3 +304,6 @@ In detail:
   `apply-assets.sh` replaces it with a major or LTS tag (`PINNED_IMAGES` in `scripts/lib/options.sh`:
   `postgres:19`, `mysql:9.7`, `mariadb:12.3`, `mssql/server:2025-latest`, `oracle-free:23`,
   `otel-lgtm:0.41.2`), before the licence file is written.
+- The repo's CI runs the suite on Ubuntu, macOS (bash 3.2, BSD tools) and Windows (Git Bash, native
+  symlinks through `MSYS=winsymlinks:nativestrict`). `.gitattributes` keeps LF in a Windows clone. Database
+  builds need Docker with Linux containers (`linux_docker` in `tests/lib.sh`), so they run on Ubuntu only.

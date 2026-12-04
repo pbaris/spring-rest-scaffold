@@ -35,3 +35,6 @@ finish() {
     if (( FAILURES > 0 )); then echo "$FAILURES assertion(s) failed"; exit 1; fi
     exit 0
 }
+
+# Testcontainers needs a Docker engine that runs Linux containers (a Windows runner's Docker runs Windows ones).
+linux_docker() { [[ "$(docker info --format '{{.OSType}}' 2>/dev/null)" == linux ]]; }

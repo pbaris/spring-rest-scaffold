@@ -1,0 +1,5 @@
+# LF everywhere, also in a Windows clone: bash does not run scripts with CRLF, and the templates
+# are copied into the generated projects as they are.
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.bat text eol=crlf
