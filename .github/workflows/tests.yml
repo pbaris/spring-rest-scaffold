@@ -48,6 +48,12 @@ jobs:
       - name: Run the test suite
         run: |
           jdk=$JAVA_HOME
-          # Git Bash: C:\...\jdk → /c/.../jdk
-          if command -v cygpath >/dev/null; then jdk=$(cygpath -u "$JAVA_HOME"); fi
+          if command -v cygpath >/dev/null; then
+            # Git Bash: C:\...\jdk → /c/.../jdk
+            jdk=$(cygpath -u "$JAVA_HOME")
+            # The default temp folder is under C:\Users\RUNNER~1 (a short name), so MSYS does not see
+            # it as the same folder as C:\Users\runneradmin and makes a relative symlink climb up to
+            # C:\Users. RUNNER_TEMP has no short names.
+            export TMPDIR=$(cygpath -u "$RUNNER_TEMP")
+          fi
           JAVA25_HOME="$jdk" bash tests/run.sh

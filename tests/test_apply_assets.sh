@@ -158,7 +158,7 @@ awk -v minor="$r_boot" '{ print }
         print ""; print "|https://github.com/wimdeblauwe/error-handling-spring-boot-starter/releases/tag/9.9.9[9.9.9]"
         print "|" minor ".x"
     }' "$REPO_ROOT/tests/fixtures/error-handling-readme.adoc" > "$T/eh-table.adoc"
-ERROR_HANDLING_TABLE_URL="file://$T/eh-table.adoc" bash "$S/apply-assets.sh" --project "$r" --db h2 --access jpa \
+ERROR_HANDLING_TABLE_URL="$(file_url "$T/eh-table.adoc")" bash "$S/apply-assets.sh" --project "$r" --db h2 --access jpa \
     --arch clean --cqrs no --modulith no > "$T/d.out" || fail "apply-assets failed (d)"
 assert_contains "$r/pom.xml" '^			<version>9\.9\.9</version>$'
 assert_contains "$T/d.out" 'error-handling-spring-boot-starter 9\.9\.9'
@@ -177,7 +177,7 @@ m="$T/e"
 bash "$S/initializr.sh" --out "$m" --group com.acme --artifact demo --db postgresql --access jpa --modulith yes >/dev/null ||
     fail "initializr failed (e)"
 # The table cannot be read: the pinned fallback version, with a warning.
-ERROR_HANDLING_TABLE_URL="file://$T/no-such-table.adoc" \
+ERROR_HANDLING_TABLE_URL="$(file_url "$T/no-such-table.adoc")" \
 bash "$S/apply-assets.sh" --project "$m" --db postgresql --access jpa --arch clean --cqrs no --modulith yes \
     >/dev/null 2> "$T/e.err" ||
     fail "apply-assets failed (e)"

@@ -38,3 +38,8 @@ finish() {
 
 # Testcontainers needs a Docker engine that runs Linux containers (a Windows runner's Docker runs Windows ones).
 linux_docker() { [[ "$(docker info --format '{{.OSType}}' 2>/dev/null)" == linux ]]; }
+
+# file:// URL of a local file. Git Bash's curl is a Windows program: it needs file:///C:/..., not /tmp/...
+file_url() {
+    if command -v cygpath >/dev/null; then echo "file:///$(cygpath -m "$1")"; else echo "file://$1"; fi
+}
