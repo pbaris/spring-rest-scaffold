@@ -1,0 +1,10 @@
+{
+  "name": "spring-rest-scaffold",
+  "displayName": "Spring REST scaffold",
+  "description": "Scaffold a new Spring Boot 4 REST API project: Clean Architecture or layered, optional Modulith, CQRS, Spring Security, OpenAPI, error handling, observability, and the rules for agents inside the project.",
+  "author": { "name": "pbaris" },
+  "homepage": "https://github.com/pbaris/spring-rest-scaffold",
+  "repository": "https://github.com/pbaris/spring-rest-scaffold",
+  "license": "MIT",
+  "keywords": ["spring-boot", "rest-api", "scaffold", "java", "maven", "gradle"]
+}

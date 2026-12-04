@@ -307,3 +307,7 @@ In detail:
 - The repo's CI runs the suite on Ubuntu, macOS (bash 3.2, BSD tools) and Windows (Git Bash, native
   symlinks through `MSYS=winsymlinks:nativestrict`). `.gitattributes` keeps LF in a Windows clone. Database
   builds need Docker with Linux containers (`linux_docker` in `tests/lib.sh`), so they run on Ubuntu only.
+- The repo is a Claude Code plugin and its own marketplace (`pbaris`): `.claude-plugin/plugin.json` and
+  `marketplace.json` with `"source": "./"`. No `version`, so every pushed commit is an update (the commit SHA
+  is the version). `LICENSE` holds the MIT text that `SKILL.md` declares. `install.sh` stays for other agents.
+  The README's installation is split per operating system, then per way of installing.

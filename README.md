@@ -13,7 +13,12 @@ You tell the agent "create a new Spring Boot REST API". The agent:
 
 ## Installation
 
-### 1. Requirements
+Two parts: the tools the skill needs on your computer (once, per operating system), then the skill itself
+(a Claude Code plugin, or `install.sh` for other agents).
+
+### 1. Tools
+
+Every system needs:
 
 | Tool | Needed for |
 |---|---|
@@ -22,17 +27,40 @@ You tell the agent "create a new Spring Boot REST API". The agent:
 | Docker | only for databases that are not embedded (tests run them with Testcontainers, `spring-boot:run` with Docker Compose) |
 | Network access to start.spring.io | downloading the base project |
 
-An agent that supports Agent Skills: Claude Code, OpenCode, Codex or similar.
+The skill checks them itself before it starts and says what is missing.
 
-Linux, macOS and Windows. macOS follows the same steps as Linux. Windows needs a few more, below.
+#### Linux
 
-#### On Windows
+```bash
+sudo apt install curl unzip jq git      # Debian, Ubuntu
+```
+
+```bash
+sudo dnf install curl unzip jq git      # Fedora
+```
+
+JDK 25: from your distribution or [SDKMAN!](https://sdkman.io) (`sdk install java 25-tem`). Docker: Docker
+Engine or Docker Desktop.
+
+#### macOS
+
+`bash`, `curl`, `unzip` and `git` come with the system (`git` with the Xcode command line tools:
+`xcode-select --install`). Recent macOS versions have `jq` too; if `jq --version` fails:
+
+```bash
+brew install jq
+```
+
+JDK 25: [SDKMAN!](https://sdkman.io) or `brew install openjdk@25`. Docker: Docker Desktop, or any engine that
+runs Linux containers (Colima, OrbStack).
+
+#### Windows
 
 The scripts are bash: they run in Git Bash, not in PowerShell or cmd. Claude Code on Windows runs its
 commands in Git Bash too.
 
 1. Install [Git for Windows](https://gitforwindows.org/): it brings Git Bash, `git` and `curl`.
-2. Install `jq`, which Git for Windows does not have, then open a new Git Bash window:
+2. Install `jq`, which Git for Windows does not have (in PowerShell):
 
    ```powershell
    winget install jqlang.jq
@@ -41,43 +69,68 @@ commands in Git Bash too.
 3. Install a JDK 25 and set `JAVA_HOME` to it.
 4. Turn on Developer Mode (Settings → System → For developers). Without it Windows lets only administrators
    make symlinks.
-5. Make `ln -s` in Git Bash create real symlinks. Without this setting it silently makes a copy, which does
-   not follow `git pull`. Set it as a Windows user variable, so the agent sees it too (it also makes a link,
-   in the generated project), then open new windows:
+5. Make `ln -s` in Git Bash create real symlinks. Without this setting it silently makes a copy. The skill
+   makes a link in every generated project, and `install.sh` makes links too. In PowerShell:
 
    ```powershell
    setx MSYS winsymlinks:nativestrict
    ```
 
-6. Check the tools (after step 2 below, from the clone):
+6. Open a new Git Bash window, so it sees the new tools and settings.
 
-   ```bash
-   bash skills/spring-rest-scaffold/scripts/check-env.sh --java 25
-   ```
+Docker Desktop must run Linux containers (its default). WSL works too: there everything is as on Linux, but
+the agent must also run inside WSL.
 
-   It prints a `PROBLEM:` line for each missing tool (`curl`, `unzip`, `jq`, `git`, Java); no output means
-   all is well.
+### 2. Install the skill
 
-Then follow the steps below in Git Bash. There `~` is your user folder (`C:\Users\<name>`), so the links
-land in `%USERPROFILE%\.claude\skills`, where Claude Code reads them. For databases, Docker Desktop must run
-Linux containers (its default).
+#### Claude Code: as a plugin
 
-WSL works too: there everything is as on Linux, but the agent must also run inside WSL.
+This repository is also a plugin marketplace, named `pbaris`. The same commands work on Linux, macOS and
+Windows:
 
-### 2. Download the repository
+```bash
+claude plugin marketplace add pbaris/spring-rest-scaffold
+```
+
+```bash
+claude plugin install spring-rest-scaffold@pbaris
+```
+
+Or inside a Claude Code session (2.1.275 or later), in one step:
+
+```
+/plugin install spring-rest-scaffold --marketplace pbaris/spring-rest-scaffold
+```
+
+Start a **new** session (a running session does not see new skills) in an empty folder and ask: "create a new
+Spring Boot REST API". The command `/spring-rest-scaffold:spring-rest-scaffold` starts it too.
+
+Update (Claude Code does not update plugins of your own marketplaces by itself):
+
+```bash
+claude plugin marketplace update pbaris
+```
+
+```bash
+claude plugin update spring-rest-scaffold@pbaris
+```
+
+Uninstall:
+
+```bash
+claude plugin uninstall spring-rest-scaffold@pbaris
+```
+
+#### OpenCode, Codex and other agents: `install.sh`
+
+`install.sh` links the skill from a clone into each tool's skills folder, so every `git pull` applies at
+once. It suits Claude Code too, if you work on the skill itself. On Windows run it in Git Bash.
 
 Clone it to a folder you keep. The installation links to this folder, so do not delete or move it afterwards.
 
 ```bash
-git clone git@github.com:pbaris/spring-rest-scaffold.git
+git clone https://github.com/pbaris/spring-rest-scaffold.git
 cd spring-rest-scaffold
-```
-
-Over HTTPS: `git clone https://github.com/pbaris/spring-rest-scaffold.git`.
-
-### 3. Install the skill
-
-```bash
 ./install.sh
 ```
 
@@ -89,30 +142,22 @@ in the clone:
 | `~/.claude/skills/` | Claude Code, OpenCode |
 | `~/.agents/skills/` | OpenCode, Codex |
 
-It never overwrites anything: if a real folder with that name already exists, it prints `skip` and leaves it.
-For another folder use `./install.sh --target <dir>` (repeat `--target` for more than one).
+On Windows `~` is your user folder (`C:\Users\<name>`). It never overwrites anything: if a real folder with
+that name already exists, it prints `skip` and leaves it. For another folder use `./install.sh --target <dir>`
+(repeat `--target` for more than one).
 
 > For Codex, the `~/.agents/skills` folder comes from OpenAI's "Build skills" page and has not been tried in
 > practice yet.
 
-### 4. Check it
+Check that both point to the clone, then start a new session of your agent:
 
 ```bash
 ls -l ~/.claude/skills/spring-rest-scaffold ~/.agents/skills/spring-rest-scaffold
 ```
 
-Both should point to the clone. Then start a **new** session of your agent (a running session does not see new
-skills) in an empty folder and ask: "create a new Spring Boot REST API".
+Update with `git pull` in the clone; there is no need to install again.
 
-### Update
-
-```bash
-git pull
-```
-
-The links point to the clone, so the update applies at once; there is no need to install again.
-
-### Moving the clone or uninstalling
+Uninstall or move the clone:
 
 ```bash
 ./install.sh --uninstall

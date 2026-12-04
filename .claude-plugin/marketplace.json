@@ -1,0 +1,11 @@
+{
+  "name": "pbaris",
+  "owner": { "name": "pbaris" },
+  "plugins": [
+    {
+      "name": "spring-rest-scaffold",
+      "source": "./",
+      "description": "Scaffold a new Spring Boot 4 REST API project."
+    }
+  ]
+}
