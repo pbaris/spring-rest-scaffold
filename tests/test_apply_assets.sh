@@ -148,7 +148,7 @@ assert_contains "$q/README.md" '^# Demo "Notes" & Co$'
 assert_contains "$q/src/main/java/com/acme/demo/infrastructure/config/OpenApiConfig.java" \
     'TITLE = "Demo \\"Notes\\" & Co";'
 
-# --- Scenario D: JPA database → changelog and ddl-auto ---
+# --- Scenario D: JPA database and CQRS → changelog, ddl-auto and the CQRS rules ---
 r="$T/d"
 bash "$S/initializr.sh" --out "$r" --group com.acme --artifact demo --db h2 --access jpa >/dev/null || fail "initializr failed (d)"
 # The starter version comes from its compatibility table: here a copy with a row for this project's Boot minor.
@@ -159,7 +159,14 @@ awk -v minor="$r_boot" '{ print }
         print "|" minor ".x"
     }' "$REPO_ROOT/tests/fixtures/error-handling-readme.adoc" > "$T/eh-table.adoc"
 ERROR_HANDLING_TABLE_URL="$(file_url "$T/eh-table.adoc")" bash "$S/apply-assets.sh" --project "$r" --db h2 --access jpa \
-    --arch clean --cqrs no --modulith no > "$T/d.out" || fail "apply-assets failed (d)"
+    --arch clean --cqrs yes --modulith no > "$T/d.out" || fail "apply-assets failed (d)"
+# CQRS on: AGENTS.md keeps the command/query rules for later work; off (scenario A): no CQRS section.
+assert_contains "$r/AGENTS.md" '^### CQRS$'
+assert_contains "$r/AGENTS.md" 'application/<feature>/command/'
+assert_contains "$r/AGENTS.md" 'application/<feature>/query/'
+assert_contains "$r/AGENTS.md" 'No mediator'
+assert_contains "$r/README.md" '^\| CQRS \| Yes \|$'
+assert_not_contains "$p/AGENTS.md" 'CQRS|command/|query/'
 assert_contains "$r/pom.xml" '^			<version>9\.9\.9</version>$'
 assert_contains "$T/d.out" 'error-handling-spring-boot-starter 9\.9\.9'
 assert_file "$r/src/main/resources/db/changelog/db.changelog-master.xml"
