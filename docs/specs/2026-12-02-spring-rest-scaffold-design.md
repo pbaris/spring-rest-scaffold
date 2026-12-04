@@ -319,3 +319,6 @@ In detail:
   to it. README, `AGENTS.md` and `security.md` name the chosen pages (`/swagger-ui.html`, `/scalar`).
 - The README is for users: quick start, what you get, requirements per OS, options. How the skill works and
   the tests are in `CONTRIBUTING.md`; the files of a generated project in `docs/generated-project.md`.
+- The target directory and the name are fixed (current folder if empty, otherwise `./<artifactId>`; name =
+  artifactId); they are never asked. "Change" in Project or Versions opens one more structured question call,
+  one question per value, instead of a plain-text request in the chat.

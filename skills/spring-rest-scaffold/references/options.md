@@ -8,8 +8,8 @@ When to read this: before asking the user for options (step 1) and before callin
 |---|---|---|---|
 | groupId | free text | `com.example` | |
 | artifactId | lowercase, hyphens | ask | |
-| target directory | a folder | current folder if empty, otherwise `./<artifactId>` | must be empty or missing |
-| name | free text | = artifactId | |
+| target directory | a folder | current folder if empty, otherwise `./<artifactId>` | **fixed**: never asked; must be empty or missing |
+| name | = artifactId | = artifactId | **fixed**: never asked |
 | package | Java package | groupId + artifactId without hyphens | |
 | Spring Boot | from Initializr metadata | latest stable 4.x | omit `--boot` to get the default |
 | Java | 25 or newer | `25` | the JDK used for the build must be ≥ this |

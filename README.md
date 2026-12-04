@@ -116,14 +116,14 @@ In Claude Code you can also start it with `/spring-rest-scaffold:spring-rest-sca
 
 ## Options
 
-Accept the default or pick another value.
+Accept the default or pick another value. "Change" asks for each value in its own question.
 
 | Option | Values | Default |
 |---|---|---|
-| Target directory | a folder | the current folder if empty, otherwise `./<artifactId>` |
+| Target directory | fixed | the current folder if empty, otherwise `./<artifactId>` |
 | groupId | text | `com.example` |
 | artifactId | lowercase letters, digits, hyphens | asked |
-| name | text | = artifactId |
+| name | fixed | = artifactId |
 | package | Java package | from groupId and artifactId |
 | Spring Boot | 4.x versions | latest stable |
 | Java | 25 or newer | `25` |

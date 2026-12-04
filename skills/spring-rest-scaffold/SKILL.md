@@ -18,10 +18,15 @@ Deterministic work is done by the scripts; you do the parts that need judgement 
 
 ## 1. Ask for the options
 
-Read `references/options.md`. Every option below is the user's to set; never fix one silently.
+Read `references/options.md`. Every option below is the user's to set; never fix one silently. Two values are
+not options: the user cannot change them, so never ask for them:
 
-- target directory (the current folder if it is empty, otherwise `./<artifactId>`), groupId (`com.example`), artifactId
-- name (default: artifactId) and package (default: groupId + artifactId without hyphens, lowercase)
+- target directory: the current folder if it is empty, otherwise `./<artifactId>`
+- name: always the artifactId
+
+The options:
+
+- groupId (`com.example`), artifactId, package (default: groupId + artifactId without hyphens, lowercase)
 - database (`none`) and, if any, data access `jpa`/`jdbc` (`jpa`)
 - Spring Modulith yes/no (no), architecture `clean`/`layered` (`clean`), CQRS yes/no (no)
 - Observability yes/no (no): Prometheus metrics, OpenTelemetry traces, Grafana in `compose.yaml`
@@ -40,8 +45,8 @@ Read `references/options.md`. Every option below is the user's to set; never fix
 Ask in at most two calls of up to four questions each:
 
 1. Call one:
-   - **Project**: one option that shows all computed defaults in its description (directory, groupId,
-     artifactId, name, package), and a second option, "Change".
+   - **Project**: one option that shows the computed values in its description (groupId, artifactId,
+     package, and the directory the project goes in), and a second option, "Change".
    - **Database**: `none`, `postgresql`, `mysql`, `h2`. The others (`mariadb sqlserver oracle db2 hsql derby`)
      go in the question text; the user types them through the free-text answer.
    - **Architecture**: `clean`, `layered`.
@@ -61,7 +66,16 @@ Ask in at most two calls of up to four questions each:
    - **Versions and build**: "Spring Boot <latest> + Java 25, Maven", "Spring Boot <latest> + Java 25,
      Gradle (Kotlin DSL)" and "Change".
 
-If the user picks "Change", ask only for those values in plain text, with the defaults shown.
+If the user picks "Change" (in **Project** or in **Versions and build**), ask for those values with the same
+tool right away, in one more call: one question per value, never a plain-text request in the chat.
+
+- **Project**: groupId, artifactId, package (three questions).
+- **Versions and build**: Spring Boot, Java, build tool (three questions).
+
+In each question, put the current value first, marked "(Recommended)", and one other sensible value second
+(e.g. groupId `com.<name>` from `git config user.name`, Java `26`). Say in the question text that any other
+value is typed in the free-text answer. When the artifactId changes, compute the package again from the new
+values, unless the user typed a package too.
 Fallback: if there is no such tool, ask everything in one message, with each option's choices and its default,
 so the user can answer "ok" or change only what they want.
 
@@ -90,7 +104,8 @@ scripts/initializr.sh --out <dir> --group <g> --artifact <a> --name <n> --packag
     --build <maven|gradle> --java <v> [--boot <v>]
 ```
 
-It refuses a non-empty target directory. Never delete the user's files to make it pass; ask for another directory.
+It refuses a non-empty target directory. Never delete the user's files to make it pass. The directory follows the artifactId (`./<artifactId>`), so
+ask for another artifactId, with the same tool.
 
 ## 4. Install the project rules
 

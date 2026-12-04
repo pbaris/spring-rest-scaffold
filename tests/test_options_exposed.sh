@@ -23,6 +23,15 @@ for o in 'name' 'package' 'groupId' 'artifactId' 'database' 'data access' 'Modul
     grep -qF -- "$o" <<<"$step1" || fail "step 1 does not ask for: $o"
 done
 grep -q 'derive from them' <<<"$step1" && fail "step 1 still says name/package are derived, not asked"
+# The directory and the name are fixed: the user cannot change them.
+grep -q 'the user cannot change them, so never ask for them' <<<"$step1" || fail "step 1 lets the user change directory and name"
+grep -qE '^- name: always the artifactId$' <<<"$step1" || fail "step 1 does not fix the name to the artifactId"
+grep -qE '^- target directory: the current folder if it is empty, otherwise `\./<artifactId>`$' <<<"$step1" ||
+    fail "step 1 does not fix the target directory"
+# "Change" opens questions with the tool, one per value, not a request to type in the chat.
+grep -q 'one question per value, never a plain-text request in the chat' <<<"$step1" ||
+    fail "Change is not asked with the structured question tool"
+grep -qE 'groupId, artifactId, package \(three questions\)' <<<"$step1" || fail "Change in Project does not ask the three values"
 
 # Options are shown as buttons (structured question tool), with a text fallback.
 grep -q 'AskUserQuestion' <<<"$step1" || fail "step 1 does not use the structured question tool"
