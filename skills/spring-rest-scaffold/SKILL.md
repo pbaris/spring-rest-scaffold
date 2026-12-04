@@ -27,8 +27,9 @@ Read `references/options.md`. Every option below is the user's to set; never fix
 - Observability yes/no (no): Prometheus metrics, OpenTelemetry traces, Grafana in `compose.yaml`
 - Spring Security yes/no (no): OAuth2 resource server (JWT); with it, Keycloak yes/no (no): a local Keycloak
   in `compose.yaml`, otherwise the issuer comes from `OAUTH2_ISSUER_URI`
-- OpenAPI yes/no (yes): springdoc and Swagger UI, `OpenApiConfig` with the API description from
-  `src/main/resources/openapi-readme.md` (Markdown)
+- OpenAPI yes/no (yes): springdoc, `OpenApiConfig` with the API description from
+  `src/main/resources/openapi-readme.md` (Markdown); with it, the documentation page `swagger`/`scalar`/`both`
+  (`swagger`): Swagger UI, Scalar, or both
 - error handling yes/no (yes): API errors through error-handling-spring-boot-starter, as ProblemDetail
 - `.editorconfig`, checkstyle, OpenWiki, CI with GitHub Actions (all yes)
 - Spring Boot (latest stable 4.x, from the Initializr metadata) and Java (25)
@@ -51,8 +52,9 @@ Ask in at most two calls of up to four questions each:
 2. Call two:
    - **Data access and CQRS**: `jpa`, `jdbc`, `jpa + CQRS`, `jdbc + CQRS`. Only when database ≠ `none`;
      with no database, CQRS is no.
-   - **API** (`multiSelect`): OpenAPI (springdoc, Swagger UI, API description in Markdown), error handling
-     (error-handling-spring-boot-starter, ProblemDetail). Say that the default is both.
+   - **API** (`multiSelect`): OpenAPI with Swagger UI, OpenAPI with Scalar, error handling
+     (error-handling-spring-boot-starter, ProblemDetail). Say that the default is Swagger UI and error
+     handling. Swagger UI and Scalar together mean `--openapi-ui both`; neither means `--openapi no`.
    - **Project files** (`multiSelect`): code style (`.editorconfig` and checkstyle), OpenWiki, CI (GitHub
      Actions). Say that the user should tick the ones to keep, that the default is all three, and that they
      can keep only one of `.editorconfig` and checkstyle by typing it.
@@ -96,7 +98,7 @@ It refuses a non-empty target directory. Never delete the user's files to make i
 scripts/apply-assets.sh --project <dir> --db <db> --access <access> --arch <arch> \
     --cqrs <yes|no> --modulith <yes|no> --observability <yes|no> \
     --security <yes|no> --keycloak <yes|no> --openapi <yes|no> --error-handling <yes|no> \
-    [--no-checkstyle] [--no-editorconfig] [--no-openwiki] [--no-ci]
+    --openapi-ui <swagger|scalar|both> [--no-checkstyle] [--no-editorconfig] [--no-openwiki] [--no-ci]
 ```
 
 This puts the rule files in the project root, adds checkstyle to the build (`pom.xml` or `build.gradle.kts`),
@@ -156,8 +158,8 @@ cd <dir> && git init && git add -A && git commit -m "chore: initial project scaf
 
 Tell the user, briefly:
 
-- the options used and the example endpoints (with OpenAPI: Swagger UI at `/swagger-ui.html`; the API
-  description goes in `src/main/resources/openapi-readme.md`)
+- the options used and the example endpoints (with OpenAPI: Swagger UI at `/swagger-ui.html` and/or Scalar
+  at `/scalar`; the API description goes in `src/main/resources/openapi-readme.md`)
 - the rule files in the project root and that `AGENTS.md` holds the rules for future work
 - that every code review checks the OWASP Top 10 and API Security Top 10 (`docs/security/owasp-checklist.md`)
 - IntelliJ: install the CheckStyle-IDEA plugin and point it to `checkstyle.xml`; VS Code: install the

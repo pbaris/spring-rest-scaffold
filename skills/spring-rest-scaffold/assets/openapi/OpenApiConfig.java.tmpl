@@ -19,7 +19,7 @@ import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.Resource;
 
 /**
- * The OpenAPI document of the API, shown in Swagger UI.
+ * The OpenAPI document of the API, shown by Swagger UI or Scalar.
  *
  * <p>The API description is the Markdown file {@code src/main/resources/openapi-readme.md}, read at startup when
  * it exists. Without it, a short default text is used.
@@ -46,7 +46,7 @@ public class OpenApiConfig {
     @Bean
     public OpenAPI openApi() {
 <!-- if:security -->
-        // JWT bearer tokens: Swagger UI shows the Authorize button.
+        // JWT bearer tokens: the documentation pages ask for a token.
         return new OpenAPI()
                 .info(new Info().title(TITLE).description(description(new ClassPathResource(README))))
                 .addSecurityItem(new SecurityRequirement().addList(BEARER))

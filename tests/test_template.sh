@@ -76,6 +76,30 @@ render_template "$SKILL_DIR/assets/AGENTS.md.tmpl" arch-clean security security-
 for x in '^## Authentication$' 'references|SecurityConfig' 'jwt\(\)'; do
     assert_contains "$T/agents-sec" "$x"
 done
+# OpenAPI UI: Swagger UI, Scalar or both; each one gets its link and its own line on tokens.
+A="$SKILL_DIR/assets/AGENTS.md.tmpl"
+render_template "$R" arch-clean nodb openapi swagger ui-swagger > "$T/readme-swagger" || fail "README render failed: swagger"
+assert_contains "$T/readme-swagger" 'localhost:8080/swagger-ui\.html'
+assert_not_contains "$T/readme-swagger" '[Ss]calar'
+render_template "$R" arch-clean nodb openapi scalar ui-scalar security security-openapi security-scalar keycloak \
+    > "$T/readme-scalar" || fail "README render failed: scalar"
+assert_contains "$T/readme-scalar" 'localhost:8080/scalar'
+assert_contains "$T/readme-scalar" '^\| API documentation \| springdoc-openapi \(Scalar\) \|$'
+assert_contains "$T/readme-scalar" 'In Scalar'
+assert_not_contains "$T/readme-scalar" '[Ss]wagger'
+render_template "$R" arch-clean nodb openapi swagger scalar ui-both > "$T/readme-both" || fail "README render failed: both"
+assert_contains "$T/readme-both" 'swagger-ui\.html'
+assert_contains "$T/readme-both" 'localhost:8080/scalar'
+assert_contains "$T/readme-both" '^\| API documentation \| springdoc-openapi \(Swagger UI and Scalar\) \|$'
+assert_eq 1 "$(grep -c '^| API documentation |' "$T/readme-both")" "one API documentation row"
+render_template "$A" arch-clean openapi scalar security security-openapi security-scalar > "$T/agents-scalar" ||
+    fail "AGENTS render failed: scalar"
+assert_contains "$T/agents-scalar" '`/scalar`'
+assert_not_contains "$T/agents-scalar" '[Ss]wagger'
+render_template "$A" arch-clean openapi swagger scalar security security-openapi security-swagger security-scalar \
+    > "$T/agents-both" || fail "AGENTS render failed: both"
+assert_contains "$T/agents-both" '`/swagger-ui\.html`'
+assert_contains "$T/agents-both" '`/scalar`'
 render_template "$R" arch-clean nodb error-handling > "$T/readme-eh" || fail "README render failed: error handling"
 assert_contains "$T/readme-eh" 'error-handling-spring-boot-starter'
 assert_eq 1 "$(grep -c '^| Error responses |' "$T/readme-eh")" "one error responses row"

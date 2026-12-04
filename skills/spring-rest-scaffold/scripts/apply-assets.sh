@@ -5,6 +5,7 @@
 # Usage:
 #   apply-assets.sh --project DIR --db X --access Y --arch Z --cqrs yes|no --modulith yes|no
 #                   [--observability yes|no] [--security yes|no] [--keycloak yes|no] [--openapi yes|no]
+#                   [--openapi-ui swagger|scalar|both]
 #                   [--error-handling yes|no]
 #                   [--no-checkstyle] [--no-editorconfig] [--no-openwiki] [--no-ci]
 #
@@ -17,7 +18,7 @@ source "$here/lib/template.sh"
 source "$here/lib/error_handling.sh"
 source "$here/lib/options.sh"
 
-project="" db="" access="" arch="" cqrs="" modulith="" observability=no security=no keycloak=no openapi=yes
+project="" db="" access="" arch="" cqrs="" modulith="" observability=no security=no keycloak=no openapi=yes openapi_ui=swagger
 error_handling=yes
 checkstyle=yes editorconfig=yes openwiki=yes ci=yes
 die() { echo "error: $*" >&2; exit 1; }
@@ -31,7 +32,8 @@ while (( $# )); do
         --project) project=$2 ;; --db) db=$2 ;; --access) access=$2 ;;
         --arch) arch=$2 ;; --cqrs) cqrs=$2 ;; --modulith) modulith=$2 ;;
         --observability) observability=$2 ;; --security) security=$2 ;;
-        --keycloak) keycloak=$2 ;; --openapi) openapi=$2 ;; --error-handling) error_handling=$2 ;;
+        --keycloak) keycloak=$2 ;; --openapi) openapi=$2 ;; --openapi-ui) openapi_ui=$2 ;;
+        --error-handling) error_handling=$2 ;;
         *) die "unknown option: $1" ;;
     esac
     shift 2 || die "missing value for $1"
@@ -46,8 +48,15 @@ for v in db access arch cqrs modulith; do [[ -n "${!v}" ]] || die "--$v is requi
 [[ $security == yes || $security == no ]] || die "--security must be yes or no"
 [[ $keycloak == yes || $keycloak == no ]] || die "--keycloak must be yes or no"
 [[ $openapi == yes || $openapi == no ]] || die "--openapi must be yes or no"
+[[ $openapi_ui =~ ^(swagger|scalar|both)$ ]] || die "--openapi-ui must be swagger, scalar or both"
 [[ $error_handling == yes || $error_handling == no ]] || die "--error-handling must be yes or no"
 [[ $keycloak == no || $security == yes ]] || die "--keycloak yes requires --security yes"
+# Template flags for the OpenAPI pages: swagger and/or scalar, the README row (ui-*), and the token hints.
+ui_flags=("ui-$openapi_ui")
+[[ $openapi_ui != scalar ]] && ui_flags+=(swagger)
+[[ $openapi_ui != swagger ]] && ui_flags+=(scalar)
+[[ $security == yes && $openapi_ui != scalar ]] && ui_flags+=(security-swagger)
+[[ $security == yes && $openapi_ui != swagger ]] && ui_flags+=(security-scalar)
 
 # --- The project's own values and build commands (Maven or Gradle) ---
 pom_value() { # TAG → first <TAG> of the project itself (not of <parent>)
@@ -146,7 +155,7 @@ flags=("arch-$arch")
 [[ $security == yes ]] && flags+=(security)
 [[ $keycloak == yes ]] && flags+=(keycloak)
 [[ $security == yes && $keycloak == no ]] && flags+=(external-idp)
-[[ $openapi == yes ]] && flags+=(openapi)
+[[ $openapi == yes ]] && flags+=(openapi "${ui_flags[@]}")
 [[ $error_handling == yes ]] && flags+=(error-handling) || flags+=(spring-problemdetails)
 [[ $security == yes ]] && flags+=("security-$([[ $openapi == yes ]] && echo openapi || echo noopenapi)")
 rendered=$(mktemp); agents=$(mktemp); trap 'rm -f "$rendered" "$agents"' EXIT
@@ -219,6 +228,35 @@ if [[ $error_handling == yes && $build == gradle ]] && ! grep -q 'error-handling
     echo "added: error-handling-spring-boot-starter $ERROR_HANDLING_VERSION to build.gradle.kts ($eh_note)"
 fi
 
+# --- 3c. OpenAPI pages: Initializr adds the Swagger UI starter; Scalar replaces it or joins it (once) ---
+# Same group and version: springdoc-openapi-starter-webmvc-scalar.
+swagger_starter=springdoc-openapi-starter-webmvc-ui scalar_starter=springdoc-openapi-starter-webmvc-scalar
+if [[ $openapi == yes && $openapi_ui != swagger ]] && ! grep -q "$scalar_starter" "$build_path"; then
+    grep -q "$swagger_starter" "$build_path" || die "no $swagger_starter in $(basename "$build_path") to add Scalar to"
+    if [[ $build == maven ]]; then
+        # Collect each <dependency> block; the springdoc one is printed again with the Scalar starter.
+        awk -v ui="$swagger_starter" -v scalar="$scalar_starter" -v both="$([[ $openapi_ui == both ]] && echo 1)" '
+            /<dependency>/ { block = ""; inside = 1 }
+            inside { block = block $0 "\n"; if (/<\/dependency>/) { inside = 0; emit() } ; next }
+            { print }
+            function emit(   copy) {
+                if (index(block, "<artifactId>" ui "</artifactId>")) {
+                    copy = block; sub(ui, scalar, copy)
+                    if (both) printf "%s", block
+                    printf "%s", copy
+                } else printf "%s", block
+            }
+        ' "$pom" > "$pom.tmp" && mv "$pom.tmp" "$pom"
+    else
+        awk -v ui="$swagger_starter" -v scalar="$scalar_starter" -v both="$([[ $openapi_ui == both ]] && echo 1)" '
+            index($0, ":" ui ":") { copy = $0; sub(ui, scalar, copy); if (both) print; print copy; next }
+            { print }
+        ' "$gradle" > "$gradle.tmp" && mv "$gradle.tmp" "$gradle"
+    fi
+    grep -q "$scalar_starter" "$build_path" || die "could not add $scalar_starter to $(basename "$build_path")"
+    echo "added: Scalar ($scalar_starter) to $(basename "$build_path")"
+fi
+
 # Portable tools only from here on (no grep -P, sed -i): it must run on macOS too.
 tab=$(printf '\t')
 
@@ -272,7 +310,7 @@ fi
 [[ $security == yes ]] && readme_flags+=(security)
 [[ $keycloak == yes ]] && readme_flags+=(keycloak)
 [[ $security == yes && $keycloak == no ]] && readme_flags+=(external-idp)
-[[ $openapi == yes ]] && readme_flags+=(openapi)
+[[ $openapi == yes ]] && readme_flags+=(openapi "${ui_flags[@]}")
 [[ $error_handling == yes ]] && readme_flags+=(error-handling) || readme_flags+=(spring-problemdetails)
 [[ $security == yes ]] && readme_flags+=("security-$([[ $openapi == yes ]] && echo openapi || echo noopenapi)")
 

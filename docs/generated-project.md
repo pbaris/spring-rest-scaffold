@@ -16,7 +16,7 @@ What the skill leaves in a new project, and what goes into Git. Some files appea
 | `lombok.config` | the Lombok compiler |
 | `.gitignore` | Git: personal settings, secrets, logs and build output stay local; rules and docs are shared |
 | `keycloak/<artifactId>-realm.json` | Keycloak (with the Keycloak option): local realm, client and test user, imported at start |
-| `src/main/resources/openapi-readme.md` | you write it (optional, with OpenAPI): the API description in Markdown, shown in Swagger UI |
+| `src/main/resources/openapi-readme.md` | you write it (optional, with OpenAPI): the API description in Markdown, shown in Swagger UI or Scalar |
 | `compose.yaml` | Docker Compose: `./mvnw spring-boot:run` starts the database (non-embedded databases, except Db2) |
 | `.vscode/` | shared settings and recommended extensions for VS Code |
 | `.github/workflows/ci.yml` | GitHub Actions: `./mvnw -B verify` on every push to `main` and every pull request |

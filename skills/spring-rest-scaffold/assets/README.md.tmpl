@@ -17,9 +17,15 @@ REST API built with Spring Boot {{boot}} and Java {{java}}.
 | Architecture | {{architecture}} |
 | Spring Modulith | {{modulith}} |
 | CQRS | {{cqrs}} |
-<!-- if:openapi -->
+<!-- if:ui-swagger -->
 | API documentation | springdoc-openapi (Swagger UI) |
-<!-- endif:openapi -->
+<!-- endif:ui-swagger -->
+<!-- if:ui-scalar -->
+| API documentation | springdoc-openapi (Scalar) |
+<!-- endif:ui-scalar -->
+<!-- if:ui-both -->
+| API documentation | springdoc-openapi (Swagger UI and Scalar) |
+<!-- endif:ui-both -->
 | Request threads | Virtual threads |
 <!-- if:error-handling -->
 | Error responses | ProblemDetail (RFC 9457), through error-handling-spring-boot-starter |
@@ -97,14 +103,19 @@ The application listens on http://localhost:8080.
 
 ## API
 
-<!-- if:openapi -->
+<!-- if:swagger -->
 - Swagger UI: http://localhost:8080/swagger-ui.html
+<!-- endif:swagger -->
+<!-- if:scalar -->
+- Scalar: http://localhost:8080/scalar
+<!-- endif:scalar -->
+<!-- if:openapi -->
 - OpenAPI description: http://localhost:8080/v3/api-docs
 <!-- endif:openapi -->
 - Health: http://localhost:8080/actuator/health
 <!-- if:openapi -->
 
-The API description on the Swagger UI page comes from `src/main/resources/openapi-readme.md` (Markdown), if
+The API description on the API documentation page comes from `src/main/resources/openapi-readme.md` (Markdown), if
 the file exists; otherwise a short default text is shown. Endpoint descriptions are Markdown too.
 <!-- endif:openapi -->
 
@@ -222,8 +233,8 @@ The checklist is in [`docs/security/owasp-checklist.md`](docs/security/owasp-che
 
 <!-- endif:security -->
 <!-- if:security-openapi -->
-Every endpoint needs a JWT bearer token (OAuth2 resource server), except `/actuator/health`, Swagger UI and the
-API docs. The rules are in `SecurityConfig`.
+Every endpoint needs a JWT bearer token (OAuth2 resource server), except `/actuator/health` and the API
+documentation pages. The rules are in `SecurityConfig`.
 <!-- endif:security-openapi -->
 <!-- if:security-noopenapi -->
 Every endpoint needs a JWT bearer token (OAuth2 resource server), except `/actuator/health`. The rules are in
@@ -261,8 +272,13 @@ it. The tests need no identity provider: they use a placeholder issuer from
 <!-- endif:external-idp -->
 <!-- if:security-openapi -->
 
-In Swagger UI, click **Authorize** and paste a token.
 <!-- endif:security-openapi -->
+<!-- if:security-swagger -->
+In Swagger UI, click **Authorize** and paste a token.
+<!-- endif:security-swagger -->
+<!-- if:security-scalar -->
+In Scalar, paste a token in the authentication section of the request.
+<!-- endif:security-scalar -->
 <!-- if:observability -->
 
 ## Observability

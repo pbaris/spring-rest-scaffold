@@ -9,15 +9,17 @@ When to read this: the user chose `--security yes`.
 - without it, `${OAUTH2_ISSUER_URI}` from the environment, plus a placeholder issuer for the tests in
   `src/test/resources/config/application.properties`.
 
-With OpenAPI it also wrote `OpenApiConfig` with the bearer scheme (the Authorize button in Swagger UI).
+With OpenAPI it also wrote `OpenApiConfig` with the bearer scheme (the token field in Swagger UI and Scalar).
 You write `SecurityConfig` and the tests below.
 
 ## Rules
 
 - Stateless API with JWT bearer tokens only: no sessions, no form login, no HTTP Basic. CSRF protection is off
   because no cookie authenticates a request.
-- Public: `/actuator/health`, and with OpenAPI also Swagger UI (`/swagger-ui.html`, `/swagger-ui/**`) and
-  `/v3/api-docs/**`; without OpenAPI leave those paths out of the rule. Everything else needs a token.
+- Public: `/actuator/health`, and with OpenAPI also `/v3/api-docs/**` and the chosen pages: Swagger UI
+  (`/swagger-ui.html`, `/swagger-ui/**`) and/or Scalar (`/scalar`, `/scalar/**`). The examples below show Swagger
+  UI; `AGENTS.md` lists the pages of the project. Without OpenAPI leave those paths out of the rule. Everything
+  else needs a token.
   `anyRequest().authenticated()` stays the last rule, so new endpoints are protected by default (OWASP API5).
 - Authentication is not authorization. A use case that reads or changes an object checks that the caller may
   access it (OWASP API1). Pass `jwt.getSubject()` from the controller (`@AuthenticationPrincipal Jwt jwt`) to

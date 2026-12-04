@@ -32,7 +32,7 @@ Before that, check that you have the [requirements](#requirements).
 - A Spring Boot 4 project from [start.spring.io](https://start.spring.io), Maven or Gradle.
 - Clean Architecture or layered, with optional Spring Modulith and CQRS.
 - Optional database with Liquibase, and tests with Testcontainers.
-- Optional OAuth2 security, OpenAPI with Swagger UI, ProblemDetail errors, metrics and traces.
+- Optional OAuth2 security, OpenAPI with Swagger UI and/or Scalar, ProblemDetail errors, metrics and traces.
 - Checkstyle, `.editorconfig` and Lombok settings, enforced by the build.
 - `AGENTS.md` with the project rules (architecture, CQRS, Lombok, code style, commits), so every agent keeps
   to them later too.
@@ -136,7 +136,8 @@ Accept the default or pick another value.
 | Spring Security | yes / no: OAuth2 resource server with JWT | no |
 | Keycloak | yes / no: local Keycloak with a test user (with Spring Security) | no |
 | Error handling | yes / no: errors as ProblemDetail | yes |
-| OpenAPI | yes / no: Swagger UI | yes |
+| OpenAPI | yes / no | yes |
+| OpenAPI page | Swagger UI, Scalar or both | Swagger UI |
 | Observability | yes / no: Prometheus metrics, OpenTelemetry traces, Grafana | no |
 | `.editorconfig` | yes / no | yes |
 | Checkstyle | yes / no | yes |

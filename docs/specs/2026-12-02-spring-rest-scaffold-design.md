@@ -314,3 +314,8 @@ In detail:
 - The marketplace moved to its own repo, `pbaris/claude-plugins` (marketplace name `pbaris`), so it can list
   more plugins. Its entry points here with `"source": {"source": "github", "repo": "pbaris/spring-rest-scaffold"}`.
   This repo keeps only `.claude-plugin/plugin.json`.
+- OpenAPI page: `--openapi-ui swagger|scalar|both` (default `swagger`). Initializr adds the Swagger UI starter;
+  `apply-assets.sh` replaces it with `springdoc-openapi-starter-webmvc-scalar` (same version) or adds that next
+  to it. README, `AGENTS.md` and `security.md` name the chosen pages (`/swagger-ui.html`, `/scalar`).
+- The README is for users: quick start, what you get, requirements per OS, options. How the skill works and
+  the tests are in `CONTRIBUTING.md`; the files of a generated project in `docs/generated-project.md`.

@@ -90,6 +90,10 @@ assert_contains "$rd" '^\| CQRS \| No \|$'
 assert_contains "$rd" '^\| Spring Modulith \| No \|$'
 assert_contains "$rd" 'com\.acme\.demo'
 assert_contains "$rd" 'swagger-ui\.html'
+# OpenAPI UI (default Swagger UI): only the Swagger UI starter.
+assert_contains "$p/pom.xml" '<artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>'
+assert_not_contains "$p/pom.xml" 'springdoc-openapi-starter-webmvc-scalar'
+assert_not_contains "$rd" '[Ss]calar'
 assert_contains "$rd" 'CheckStyle-IDEA'
 assert_not_contains "$rd" '\{\{|Liquibase|Docker|[Oo]pen[Ww]iki|AGENTS\.md|CLAUDE\.md|[Aa]gent'
 [[ -z "$(grep -rl "$(printf '\t')" "$p/src" --include='*.java')" ]] || fail "tabs left in java sources"
@@ -127,8 +131,16 @@ q="$T/c"
 # A name with quotes and '&': Maven keeps it XML-escaped in pom.xml; README and OpenApiConfig get it as typed.
 bash "$S/initializr.sh" --out "$q" --group com.acme --artifact demo --name 'Demo "Notes" & Co' >/dev/null ||
     fail "initializr failed (c)"
-bash "$S/apply-assets.sh" --project "$q" "${opts[@]}" --no-checkstyle --no-openwiki --no-ci --error-handling no >/dev/null ||
-    fail "apply-assets failed (c)"
+bash "$S/apply-assets.sh" --project "$q" "${opts[@]}" --openapi-ui other >/dev/null 2>&1 &&
+    fail "apply-assets accepted --openapi-ui other"
+bash "$S/apply-assets.sh" --project "$q" "${opts[@]}" --no-checkstyle --no-openwiki --no-ci --error-handling no \
+    --openapi-ui scalar >/dev/null || fail "apply-assets failed (c)"
+# Scalar only: its starter replaces the Swagger UI one, in the same version.
+assert_contains "$q/pom.xml" '<artifactId>springdoc-openapi-starter-webmvc-scalar</artifactId>'
+assert_not_contains "$q/pom.xml" 'springdoc-openapi-starter-webmvc-ui'
+assert_contains "$q/README.md" 'localhost:8080/scalar'
+assert_not_contains "$q/README.md" '[Ss]wagger'
+assert_contains "$q/AGENTS.md" '`/scalar`'
 # Without the error handling starter: Spring's own ProblemDetail responses.
 assert_contains "$q/src/main/resources/application.properties" '^spring.mvc.problemdetails.enabled=true$'
 assert_not_contains "$q/src/main/resources/application.properties" 'error.handling'
@@ -263,7 +275,14 @@ h="$T/h"
 bash "$S/initializr.sh" --out "$h" --group com.acme --artifact demo --arch layered --security yes --keycloak yes \
     >/dev/null || fail "initializr failed (h)"
 bash "$S/apply-assets.sh" --project "$h" --db none --access none --arch layered --cqrs no --modulith no \
-    --security yes --keycloak yes >/dev/null || fail "apply-assets failed (h)"
+    --security yes --keycloak yes --openapi-ui both >/dev/null || fail "apply-assets failed (h)"
+# Swagger UI and Scalar: both starters; both pages are public.
+assert_contains "$h/pom.xml" '<artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>'
+assert_contains "$h/pom.xml" '<artifactId>springdoc-openapi-starter-webmvc-scalar</artifactId>'
+assert_contains "$h/AGENTS.md" '`/swagger-ui\.html`'
+assert_contains "$h/AGENTS.md" '`/scalar`'
+assert_contains "$h/README.md" 'In Scalar'
+assert_contains "$h/README.md" 'In Swagger UI'
 # Layered: OpenApiConfig in config/, with the bearer scheme for the Authorize button in Swagger UI.
 hoac="$h/src/main/java/com/acme/demo/config/OpenApiConfig.java"
 assert_file "$hoac"
@@ -291,7 +310,8 @@ assert_not_contains "$p/README.md" 'Authentication'
 assert_not_contains "$p/src/main/resources/application.properties" 'oauth2'
 # A second run adds nothing twice.
 bash "$S/apply-assets.sh" --project "$h" --db none --access none --arch layered --cqrs no --modulith no \
-    --security yes --keycloak yes >/dev/null || fail "second run failed (h)"
+    --security yes --keycloak yes --openapi-ui both >/dev/null || fail "second run failed (h)"
+assert_eq 1 "$(grep -c '<artifactId>springdoc-openapi-starter-webmvc-scalar</artifactId>' "$h/pom.xml")" "scalar once"
 assert_eq 1 "$(grep -c '^  keycloak:$' "$h/compose.yaml")" "keycloak service once"
 assert_eq 1 "$(grep -c '^spring.security.oauth2.resourceserver.jwt.issuer-uri=' "$hp")" "issuer-uri once"
 # The context starts without Keycloak: the issuer is only contacted for the first real token.
@@ -358,9 +378,11 @@ assert_no_file "$p/src/test/resources/container-license-acceptance.txt"
 k="$T/i"
 bash "$S/initializr.sh" --out "$k" --group com.acme --artifact demo --name 'Demo Service' --build gradle \
     --db postgresql --access jpa >/dev/null || fail "initializr failed (i)"
-bash "$S/apply-assets.sh" --project "$k" --db postgresql --access jpa --arch clean --cqrs no --modulith no >/dev/null ||
-    fail "apply-assets failed (i)"
+bash "$S/apply-assets.sh" --project "$k" --db postgresql --access jpa --arch clean --cqrs no --modulith no \
+    --openapi-ui scalar >/dev/null || fail "apply-assets failed (i)"
 kb="$k/build.gradle.kts"
+assert_contains "$kb" 'org\.springdoc:springdoc-openapi-starter-webmvc-scalar'
+assert_not_contains "$kb" 'springdoc-openapi-starter-webmvc-ui'
 assert_contains "$kb" '^    checkstyle$'
 assert_contains "$kb" 'configFile = file\("checkstyle.xml"\)'
 assert_contains "$kb" 'maxWarnings = 0'
@@ -380,8 +402,8 @@ assert_contains "$kb" '^    implementation\("io\.github\.wimdeblauwe:error-handl
 assert_contains "$k/.github/workflows/ci.yml" 'run: \./gradlew build'
 assert_contains "$k/.github/workflows/ci.yml" 'cache: gradle'
 assert_contains "$p/README.md" '^\| Build \| Maven \(wrapper included\) \|$'
-bash "$S/apply-assets.sh" --project "$k" --db postgresql --access jpa --arch clean --cqrs no --modulith no >/dev/null ||
-    fail "second run failed (i)"
+bash "$S/apply-assets.sh" --project "$k" --db postgresql --access jpa --arch clean --cqrs no --modulith no \
+    --openapi-ui scalar >/dev/null || fail "second run failed (i)"
 assert_eq 1 "$(grep -c '^checkstyle {' "$kb")" "checkstyle block once"
 if linux_docker; then
     (cd "$k" && JAVA_HOME="$jdk" ./gradlew -q build > "$T/i.log" 2>&1) ||

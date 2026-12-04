@@ -26,7 +26,7 @@ It covers the [OWASP Top 10:2025](https://top10.owasp.org/2025/) and the
 ### A02:2025 - Security Misconfiguration
 
 - Actuator exposes only what is needed (`health`, maybe `info`); no `env`, `heapdump`, `beans` or `*` in production.
-- Swagger UI and `/v3/api-docs` are disabled or protected in production profiles.
+- Swagger UI, Scalar and `/v3/api-docs` are disabled or protected in production profiles.
 - No stack traces or exception messages in responses (`server.error.include-stacktrace=never`,
   ProblemDetail without internals).
 - No default or test credentials, no `spring.h2.console.enabled=true` outside local development.
@@ -145,7 +145,7 @@ It covers the [OWASP Top 10:2025](https://top10.owasp.org/2025/) and the
 
 - Security headers are set by Spring Security defaults and not turned off without a reason.
 - Only the HTTP methods that are needed are allowed; `OPTIONS`/CORS settings are explicit.
-- Profiles for local development (H2 console, debug logging, open Swagger UI) are not active in production.
+- Profiles for local development (H2 console, debug logging, open API documentation pages) are not active in production.
 
 ### API9:2023 - Improper Inventory Management
 
